@@ -183,15 +183,19 @@ void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     fnt_init_from_header(&f_fixed46);
     set_draw_mode(DRAW_ADD);
 
-    if (state == W_FOCUSED) {
-        // Draw a nice rounded bounding box
+    if (state == W_EDITING) {
         fnt_draw_printf(x_c, y_c, H_MIDDLE | V_MIDDLE, "%d", *d->value);
+        set_draw_mode(DRAW_INV);
+        fill_rectangle_rbb(bb_add_spacing(w->bb, 4), 4, 0xFF);
+    } else if (state == W_FOCUSED) {
+        fnt_draw_text(x_c, y_c, d->label, 32, H_MIDDLE | V_MIDDLE);
+        // Draw a nice rounded bounding box
         draw_rectangle_rbb(bb_add_spacing(w->bb, 4), 4, C_FOC);
-    } else if (state == W_EDITING) {
-        fnt_draw_printf(x_c, y_c, H_MIDDLE | V_MIDDLE, "<%d>", *d->value);
     } else {
         fnt_draw_text(x_c, y_c, d->label, 32, H_MIDDLE | V_MIDDLE);
     }
+
+    set_draw_mode(DRAW_ADD);
 }
 
 void event_setting(const Widget *w, uint32_t ev) {
