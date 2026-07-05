@@ -131,67 +131,9 @@ void format_label(int16_t value, char *buffer, const int buffer_size) {
     dec_dp(value, 4, 2, buffer);
 }
 
-// Forward declarations for overlays
-static const Surface trace_select_overlay;
-static const Surface plot_menu_overlay;
-
-static int y_offset = 0;
-static int y_scale = 10;
-static bool trace_active[3] = {true, true, true};
-
-static void open_trace_select_cb(const Widget *w, uint32_t ev) {
-    if (ev & EV_ENC_S) {
-        gui_push_overlay(&trace_select_overlay);
-    }
-}
-
-static const Widget *const trace_widgets[] = {
-    W_LABEL((245 - 150) / 2, 5, -1, -1, "\025Traces", NULL, H_MIDDLE | V_TOP),
-    W_CHECK_BOX(15, 30, "\0220", &trace_active[0]),
-    W_CHECK_BOX(45, 30, "1", &trace_active[1]),
-    W_CHECK_BOX(75, 30, "2", &trace_active[2]),
-    W_CHECK_BOX(15, 45, "3", &trace_active[0]),
-    W_CHECK_BOX(45, 45, "4", &trace_active[1]),
-};
-static const Surface trace_select_overlay = {
-    .widgets = trace_widgets,
-    .count = 6,
-    .bb = {.left = 150, .right = 245, .top = 5, .bottom = 60},
-    .draw_decoration = overlay_decoration,
-};
-
-static const Widget *const menu_widgets[] = {
-    W_LABEL((250 - 120) / 2, 5, -1, -1, "\025Plot Menu", NULL, H_MIDDLE | V_TOP),
-    W_SETTING(10, 30, "\022Offset", &y_offset, -100, 100, 5),
-    W_SETTING(70, 30, "Scale", &y_scale, 1, 50, 1),
-    W_BUTTON(7, 41, 50, 50, "Traces", open_trace_select_cb),
-};
-static const Surface plot_menu_overlay = {.widgets = menu_widgets,
-                                          .count = 4,
-                                          .bb = {.left = 120, .right = 250, .top = 4, .bottom = 60},
-                                          .draw_decoration = overlay_decoration};
-
-static void plot_click_cb(const Widget *w, uint32_t ev) {
-    printf("plot_click_cb(%x)\n", ev);
-    if (ev & EV_ENC_S) {
-        gui_push_overlay(&plot_menu_overlay);
-    }
-}
-
 static const Widget *const slide4_widgets[] = {
-    &(Widget){.draw = draw_plot,
-              .event = plot_click_cb,
-              .bb = {.left = 20, .right = 250, .top = 4, .bottom = 60},
-              .selectable = true,
-              .editable = false,
-              .data = &(const PlotData){.do_lines = true,
-                                        .n_points = N_HISTORY,
-                                        .n_lines = 5,
-                                        .x_data = NULL,
-                                        .wp = &t_history_wp,
-                                        .n_valid = NULL,
-                                        .y_data = lines,
-                                        .format_label = format_label}}};
+    W_PLOT(20, 4, 250, 60, true, N_HISTORY, 5, NULL, &t_history_wp, NULL, lines, format_label),
+};
 static const Surface slide4 = {slide4_widgets, 1, {0, 255, 0, 63}};
 
 static const Surface *my_slides[] = {&slide1, &slide2, &slide3, &slide4};

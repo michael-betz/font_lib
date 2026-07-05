@@ -26,6 +26,7 @@ typedef struct {
 } PlotData;
 
 void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
+void event_plot(const Widget *w, uint32_t ev);
 
 #define W_PLOT(_x0,                                                                                \
                _y0,                                                                                \
@@ -40,8 +41,9 @@ void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
                _y_data,                                                                            \
                _format_label)                                                                      \
     &(const Widget) {                                                                              \
-        .draw = draw_plot, .event = NULL, .bb.left = (_x0), .bb.top = (_y0), .bb.right = _x1,      \
-        .bb.bottom = _y1, .selectable = false, .editable = false, .data = &(const PlotData) {      \
+        .draw = draw_plot, .event = event_plot, .bb.left = (_x0), .bb.top = (_y0),                 \
+        .bb.right = _x1, .bb.bottom = _y1, .selectable = true, .editable = false,                  \
+        .data = &(const PlotData) {                                                                \
             .do_lines = _do_lines, .n_points = _n_points, .n_lines = _n_lines, .x_data = _x_data,  \
             .wp = _wp, .n_valid = _n_valid, .y_data = _y_data, .format_label = _format_label       \
         }                                                                                          \

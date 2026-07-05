@@ -1,9 +1,58 @@
 #include "plot_widget.h"
 #include "font.h"
 #include "frame_buffer.h"
+#include "widgets.h"
+#include <stdio.h>
 
 #define FL_MAN_SCALE (1 << 0)
 #define FL_CURSOR_ON (1 << 1)
+
+// Forward declarations for overlays
+static const Surface trace_select_overlay;
+static const Surface plot_menu_overlay;
+
+static int y_offset = 0;
+static int y_scale = 10;
+static bool trace_active[3] = {true, true, true};
+
+static void open_trace_select_cb(const Widget *w, uint32_t ev) {
+    if (ev & EV_ENC_S) {
+        gui_push_overlay(&trace_select_overlay);
+    }
+}
+
+static const Widget *const trace_widgets[] = {
+    W_LABEL((245 - 150) / 2, 5, -1, -1, "\025Traces", NULL, H_MIDDLE | V_TOP),
+    W_CHECK_BOX(15, 30, "\0220", &trace_active[0]),
+    W_CHECK_BOX(45, 30, "1", &trace_active[1]),
+    W_CHECK_BOX(75, 30, "2", &trace_active[2]),
+    W_CHECK_BOX(15, 45, "3", &trace_active[0]),
+    W_CHECK_BOX(45, 45, "4", &trace_active[1]),
+};
+static const Surface trace_select_overlay = {
+    .widgets = trace_widgets,
+    .count = 6,
+    .bb = {.left = 150, .right = 245, .top = 5, .bottom = 60},
+    .draw_decoration = overlay_decoration,
+};
+
+static const Widget *const menu_widgets[] = {
+    W_LABEL((250 - 120) / 2, 5, -1, -1, "\025Plot Menu", NULL, H_MIDDLE | V_TOP),
+    W_SETTING(10, 30, "\022Offset", &y_offset, -100, 100, 5),
+    W_SETTING(70, 30, "Scale", &y_scale, 1, 50, 1),
+    W_BUTTON(7, 41, 50, 50, "Traces", open_trace_select_cb),
+};
+static const Surface plot_menu_overlay = {.widgets = menu_widgets,
+                                          .count = 4,
+                                          .bb = {.left = 120, .right = 250, .top = 4, .bottom = 60},
+                                          .draw_decoration = overlay_decoration};
+
+void event_plot(const Widget *w, uint32_t ev) {
+    printf("event_plot(%x)\n", ev);
+    if (ev & EV_ENC_S) {
+        gui_push_overlay(&plot_menu_overlay);
+    }
+}
 
 void draw_plot(const Widget *w, w_state_t state, unsigned event_flags) {
     const PlotData *d = (const PlotData *)w->data;
