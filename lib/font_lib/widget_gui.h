@@ -56,6 +56,7 @@ typedef struct Widget {
 typedef struct {
     const Widget *const *widgets;  // ROM array of pointers to ROM Widgets
     uint8_t count;
+    bbox_t bb;                     // Screen size and position on display
 } Screen;
 
 // ---------------------------------------------------
@@ -66,6 +67,11 @@ void gui_init(const Screen *const *screens, uint8_t num_screens);
 
 // Render the current state to the framebuffer
 void gui_draw(void);
+
+// Overlay stack management
+void gui_push_overlay(const Screen *overlay);
+void gui_pop_overlay(void);
+bool gui_is_overlay_active(void);
 
 // External interface. This needs to be implemented somewhere else...
 // returns the instantaneous state of the encoder and back button (in the 2 LSBs)

@@ -9,6 +9,21 @@ uint8_t framebuffer[FB_SIZE];
 // min is inclusive. max is not inclusive. like in numpy slices.
 static int x_min = 0, x_max = FB_WIDTH, y_min = 0, y_max = FB_HEIGHT;
 
+static int draw_offset_x = 0;
+static int draw_offset_y = 0;
+
+void set_draw_bb(bbox_t bb) {
+    draw_offset_x = bb.left;
+    draw_offset_y = bb.top;
+    set_draw_region(bb.left, bb.top, bb.right, bb.bottom);
+}
+
+void reset_draw_bb(void) {
+    draw_offset_x = 0;
+    draw_offset_y = 0;
+    set_draw_region_full();
+}
+
 // Allows to output pixels with a dynamically selected drawing mode
 void (*pixel_ptr)(int, int, uint8_t) = set_pixel;
 
@@ -76,6 +91,8 @@ static inline uint8_t qadd4(uint8_t a, uint8_t b) {
 }
 
 void set_pixel(int x, int y, uint8_t value) {
+    x += draw_offset_x;
+    y += draw_offset_y;
     if (x < x_min || x >= x_max || y < y_min || y >= y_max)
         return;
 #if FB_BPP == 8
@@ -98,6 +115,8 @@ void set_pixel(int x, int y, uint8_t value) {
 }
 
 void add_pixel(int x, int y, uint8_t value) {
+    x += draw_offset_x;
+    y += draw_offset_y;
     if (x < x_min || x >= x_max || y < y_min || y >= y_max)
         return;
 #if FB_BPP == 8
@@ -117,6 +136,8 @@ void add_pixel(int x, int y, uint8_t value) {
 }
 
 void subtract_pixel(int x, int y, uint8_t value) {
+    x += draw_offset_x;
+    y += draw_offset_y;
     if (x < x_min || x >= x_max || y < y_min || y >= y_max)
         return;
 #if FB_BPP == 8
@@ -138,6 +159,8 @@ void subtract_pixel(int x, int y, uint8_t value) {
 // Alpha blending between background and inverted background:
 // (bg * (255 - val) + (255 - bg) * val) / 255
 void invert_pixel(int x, int y, uint8_t value) {
+    x += draw_offset_x;
+    y += draw_offset_y;
     if (x < x_min || x >= x_max || y < y_min || y >= y_max)
         return;
 #if FB_BPP == 8
