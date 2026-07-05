@@ -4,8 +4,8 @@
 // Bounding box representing absolute pixel coordinates
 typedef struct {
     int left;
-    int right;
     int top;
+    int right;
     int bottom;
 } bbox_t;
 

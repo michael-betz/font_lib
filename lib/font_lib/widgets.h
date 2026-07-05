@@ -66,6 +66,7 @@ typedef struct {
 } SettingData;
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags);
+void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags);
 
 void event_setting(const Widget *w, uint32_t ev);
 
@@ -73,6 +74,16 @@ void event_setting(const Widget *w, uint32_t ev);
     &(const Widget) {                                                                              \
         .draw = draw_setting, .event = event_setting, .bb.left = (_x), .bb.bottom = (_y),          \
         .selectable = true, .editable = true, .data = &(const SettingData) {                       \
+            .label = (_label), .value = (_value_ptr), .min = (_min), .max = (_max),                \
+            .step = (_step)                                                                        \
+        }                                                                                          \
+    }
+
+#define W_TINY_SETTING(_x0, _y0, _x1, _y1, _label, _value_ptr, _min, _max, _step)                  \
+    &(const Widget) {                                                                              \
+        .draw = draw_tiny_setting, .event = event_setting, .bb.left = _x0, .bb.top = _y0,          \
+        .bb.right = _x1, .bb.bottom = _y1, .selectable = true, .editable = true,                   \
+        .data = &(const SettingData) {                                                             \
             .label = (_label), .value = (_value_ptr), .min = (_min), .max = (_max),                \
             .step = (_step)                                                                        \
         }                                                                                          \

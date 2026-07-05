@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <sys/param.h>
 
+// TODO require this font to be included
+extern const font_header_t f_fixed46;  // 2 tiny
+
 #define C_FOC 0x88  // intensity value of cursor rectangle
 
 void overlay_decoration(const Surface *surf) {
@@ -15,9 +18,9 @@ void overlay_decoration(const Surface *surf) {
     set_draw_mode(DRAW_SUB);
     fill_rectangle_rbb(surf->bb, 4, 0xE0);
 
-    // Win95-like shading for overlay box
+    // Border
     set_draw_mode(DRAW_ADD);
-    draw_rectangle_rbb(surf->bb, 4, 0x80);
+    draw_rectangle_rbb(surf->bb, 4, 0x20);
 }
 
 void draw_label(const Widget *w, w_state_t state, unsigned event_flags) {
@@ -164,6 +167,30 @@ void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
         set_draw_mode(DRAW_INV);
         fill_rectangle_rbb(bb_add_spacing(bb, 4), 4, 0xFF);
         set_draw_mode(DRAW_SET);
+    }
+}
+
+void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags) {
+    const SettingData *d = (const SettingData *)w->data;
+
+    // only redraw the setting chooser on events
+    if (event_flags == 0)
+        return;
+
+    int x_c = (w->bb.left + w->bb.right + 1) / 2;
+    int y_c = (w->bb.top + w->bb.bottom + 1) / 2;
+
+    fnt_init_from_header(&f_fixed46);
+    set_draw_mode(DRAW_ADD);
+
+    if (state == W_FOCUSED) {
+        // Draw a nice rounded bounding box
+        fnt_draw_printf(x_c, y_c, H_MIDDLE | V_MIDDLE, "%d", *d->value);
+        draw_rectangle_rbb(bb_add_spacing(w->bb, 4), 4, C_FOC);
+    } else if (state == W_EDITING) {
+        fnt_draw_printf(x_c, y_c, H_MIDDLE | V_MIDDLE, "<%d>", *d->value);
+    } else {
+        fnt_draw_text(x_c, y_c, d->label, 32, H_MIDDLE | V_MIDDLE);
     }
 }
 

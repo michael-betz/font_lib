@@ -37,14 +37,14 @@ static const Surface trace_select_overlay = {
 };
 
 static const Widget *const menu_widgets[] = {
-    W_LABEL((250 - 120) / 2, 5, -1, -1, "\025Plot Menu", NULL, H_MIDDLE | V_TOP),
-    W_SETTING(10, 30, "\022Offset", &y_offset, -100, 100, 5),
-    W_SETTING(70, 30, "Scale", &y_scale, 1, 50, 1),
-    W_BUTTON(7, 41, 50, 50, "Traces", open_trace_select_cb),
+    W_BUTTON(6, 5, 13, 10, "T", open_trace_select_cb),
+    W_BUTTON(6, 17, 13, 22, "C", open_trace_select_cb),
+    W_TINY_SETTING(6, 29, 13, 34, "Ofs", &y_offset, -100, 100, 5),
+    W_TINY_SETTING(6, 41, 13, 46, "Scl", &y_scale, 1, 50, 1),
 };
 static const Surface plot_menu_overlay = {.widgets = menu_widgets,
                                           .count = 4,
-                                          .bb = {.left = 120, .right = 250, .top = 4, .bottom = 60},
+                                          .bb = {236, 4, 255, 60},
                                           .draw_decoration = overlay_decoration};
 
 void event_plot(const Widget *w, uint32_t ev) {

@@ -65,7 +65,7 @@ static const Widget *const slide1_widgets[] = {
     W_BUTTON(200, 46, 251, 46 + 13, "\024Blue", button_cb),
 };
 
-static const Surface slide1 = {slide1_widgets, 6, {0, 255, 0, 63}};
+static const Surface slide1 = {slide1_widgets, 6, {0, 0, 255, 63}};
 
 // ------------------
 //  Second slide: Choosers
@@ -76,7 +76,7 @@ static const Widget *const slide2_widgets[] = {
     W_SETTING(32, 48, "\x11Speed\x15", &fan_speed, 0, 100, 10),
     W_SETTING(128, 48, "\x11Heater\x15", &heater, -50, 50, 5),
 };
-static const Surface slide2 = {slide2_widgets, 3, {0, 255, 0, 63}};
+static const Surface slide2 = {slide2_widgets, 3, {0, 0, 255, 63}};
 
 // ------------------
 //  Third slide: Table
@@ -119,7 +119,7 @@ static const Widget *const slide3_widgets[] = {
     W_GRID_VIEW(20, 4, cell, 6, 3, 15, 54, &scroll_pos),
     W_V_SCROLL(245, 5, 58, 8, &scroll_pos, 0, 3),
 };
-static const Surface slide3 = {slide3_widgets, 2, {0, 255, 0, 63}};
+static const Surface slide3 = {slide3_widgets, 2, {0, 0, 255, 63}};
 
 // --------------------------
 //  Fourth slide: Trend plot
@@ -134,7 +134,7 @@ void format_label(int16_t value, char *buffer, const int buffer_size) {
 static const Widget *const slide4_widgets[] = {
     W_PLOT(20, 4, 250, 60, true, N_HISTORY, 5, NULL, &t_history_wp, NULL, lines, format_label),
 };
-static const Surface slide4 = {slide4_widgets, 1, {0, 255, 0, 63}};
+static const Surface slide4 = {slide4_widgets, 1, {0, 0, 255, 63}};
 
 static const Surface *my_slides[] = {&slide1, &slide2, &slide3, &slide4};
 
