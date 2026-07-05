@@ -2,6 +2,7 @@
 #include "fonts.h"
 #include "frame_buffer.h"
 #include "graphics.h"
+#include "plot_widget.h"
 #include "print.h"
 #include "widgets.h"
 #include <SDL2/SDL.h>
@@ -171,6 +172,7 @@ static const Surface plot_menu_overlay = {.widgets = menu_widgets,
                                           .draw_decoration = overlay_decoration};
 
 static void plot_click_cb(const Widget *w, uint32_t ev) {
+    printf("plot_click_cb(%x)\n", ev);
     if (ev & EV_ENC_S) {
         gui_push_overlay(&plot_menu_overlay);
     }

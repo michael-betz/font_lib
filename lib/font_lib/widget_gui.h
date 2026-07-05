@@ -67,7 +67,7 @@ typedef struct Surface {
 //  GUI functions
 // ---------------------------------------------------
 // Initialize the GUI with an array of screens (slides)
-void gui_init(const Surface *const *screens, uint8_t num_screens);
+void gui_init(const Surface *const *screens, unsigned num_screens);
 
 // Render the current state to the framebuffer
 void gui_draw(void);

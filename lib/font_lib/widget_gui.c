@@ -24,9 +24,9 @@ typedef struct {
 } overlay_level_t;
 
 static overlay_level_t overlay_stack[MAX_OVERLAY_DEPTH];
-static uint8_t overlay_depth = 0;
+static unsigned overlay_depth = 0;
 
-void gui_init(const Surface *const *screens, uint8_t num_screens) {
+void gui_init(const Surface *const *screens, unsigned num_screens) {
     slides = screens;
     slide_count = num_screens;
     cur_slide = 0;
@@ -38,8 +38,8 @@ void gui_push_overlay(const Surface *overlay) {
     if (overlay_depth < MAX_OVERLAY_DEPTH) {
         overlay_stack[overlay_depth].surf = overlay;
         // Find first selectable widget or default to 0
-        uint8_t first_sel = 0;
-        for (uint8_t i = 0; i < overlay->count; i++) {
+        unsigned first_sel = 0;
+        for (unsigned i = 0; i < overlay->count; i++) {
             if (overlay->widgets[i]->selectable) {
                 first_sel = i;
                 break;
@@ -74,24 +74,6 @@ static void step_focus_screen(const Surface *s, uint8_t *focus, int dir) {
     printf("step_focus: no selectable widget found\n");
 }
 
-// Returns the index of the widget if it is the ONLY selectable widget on the screen
-// AND it is editable. Otherwise, returns -1.
-static int get_shortcut_widget_screen(const Surface *s) {
-    int selectable_count = 0;
-    int target_idx = -1;
-    for (int i = 0; i < s->count; i++) {
-        if (s->widgets[i]->selectable) {
-            selectable_count++;
-            target_idx = i;
-        }
-    }
-
-    if (selectable_count == 1 && s->widgets[target_idx]->editable) {
-        return target_idx;
-    }
-    return -1;
-}
-
 void gui_draw(void) {
     static unsigned frame = 0;
 
@@ -119,27 +101,9 @@ void gui_draw(void) {
     // Handle BACK button globally
     if (ev & (EV_BACK_S | EV_ENC_L)) {
         if (mode == MODE_EDIT) {
-            if (get_shortcut_widget_screen(s) >= 0) {
-                if (overlay_depth > 0) {
-                    gui_pop_overlay();
-                    // Resolve back to previous screen
-                    if (overlay_depth > 0) {
-                        s = overlay_stack[overlay_depth - 1].surf;
-                        focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
-                    } else {
-                        s = slides[cur_slide];
-                        focus_ptr = &cur_focus;
-                    }
-                    w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
-                    mode = MODE_FOCUS;
-                } else {
-                    mode = MODE_SLIDE;  // Skip focus on exit!
-                    printf("shortcut: MODE_SLIDE\n");
-                }
-            } else {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
-            }
+            mode = MODE_FOCUS;
+            printf("MODE_FOCUS\n");
+
         } else if (mode == MODE_FOCUS) {
             if (overlay_depth > 0) {
                 gui_pop_overlay();
@@ -168,18 +132,11 @@ void gui_draw(void) {
 
         // Push enters focus/edit mode
         if (ev & EV_ENC_S) {
-            int shortcut = get_shortcut_widget_screen(s);
-            if (shortcut >= 0) {
-                cur_focus = shortcut;  // Set focus directly to the widget
-                mode = MODE_EDIT;
-                printf("shortcut: MODE_EDIT\n");
-            } else {
-                cur_focus = 0;
-                step_focus_screen(s, &cur_focus, 0);  // Find first selectable
-                if (s->widgets[cur_focus]->selectable) {
-                    mode = MODE_FOCUS;
-                    printf("MODE_FOCUS\n");
-                }
+            cur_focus = 0;
+            step_focus_screen(s, &cur_focus, 0);  // Find first selectable
+            if (s->widgets[cur_focus]->selectable) {
+                mode = MODE_FOCUS;
+                printf("MODE_FOCUS\n");
             }
         }
         break;
@@ -204,26 +161,8 @@ void gui_draw(void) {
     case MODE_EDIT:
         // Push confirms edit and returns to focus or slide mode.
         if (ev & EV_ENC_S) {
-            if (get_shortcut_widget_screen(s) >= 0) {
-                if (overlay_depth > 0) {
-                    gui_pop_overlay();
-                    if (overlay_depth > 0) {
-                        s = overlay_stack[overlay_depth - 1].surf;
-                        focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
-                    } else {
-                        s = slides[cur_slide];
-                        focus_ptr = &cur_focus;
-                    }
-                    w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
-                    mode = MODE_FOCUS;
-                } else {
-                    mode = MODE_SLIDE;  // Skip focus on confirm!
-                    printf("shortcut: MODE_SLIDE\n");
-                }
-            } else {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
-            }
+            mode = MODE_FOCUS;
+            printf("MODE_FOCUS\n");
         }
         // Otherwise, route events to the widget.
         else if (w && w->event)
