@@ -43,6 +43,7 @@ typedef enum {
 
 // Forward declaration needed for the const function pointers
 struct Widget;
+struct Surface;
 
 typedef struct Widget {
     void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
@@ -53,23 +54,26 @@ typedef struct Widget {
     const void *data;  // Pointer to const ROM widget-specific data
 } Widget;
 
-typedef struct {
+// Defines a full-screen or an overlay surface, on which widgets can be placed
+typedef struct Surface {
     const Widget *const *widgets;  // ROM array of pointers to ROM Widgets
     uint8_t count;
-    bbox_t bb;                     // Screen size and position on display
-} Screen;
+    bbox_t bb;  // Screen size and position on display
+    // draw the muted background and border for overlays
+    void (*draw_decoration)(const struct Surface *surf);
+} Surface;
 
 // ---------------------------------------------------
 //  GUI functions
 // ---------------------------------------------------
 // Initialize the GUI with an array of screens (slides)
-void gui_init(const Screen *const *screens, uint8_t num_screens);
+void gui_init(const Surface *const *screens, uint8_t num_screens);
 
 // Render the current state to the framebuffer
 void gui_draw(void);
 
 // Overlay stack management
-void gui_push_overlay(const Screen *overlay);
+void gui_push_overlay(const Surface *overlay);
 void gui_pop_overlay(void);
 bool gui_is_overlay_active(void);
 

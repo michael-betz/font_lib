@@ -10,7 +10,7 @@
 typedef enum { MODE_SLIDE, MODE_FOCUS, MODE_EDIT } gui_mode_t;
 
 // pointer to a ROM array of ROM Screen pointers
-static const Screen *const *slides;
+static const Surface *const *slides;
 static uint8_t slide_count = 0;
 static uint8_t cur_slide = 0;
 static uint8_t cur_focus = 0;
@@ -19,14 +19,14 @@ static gui_mode_t mode = MODE_SLIDE;
 #define MAX_OVERLAY_DEPTH 4
 
 typedef struct {
-    const Screen *screen;
+    const Surface *surf;
     uint8_t cur_focus;
 } overlay_level_t;
 
 static overlay_level_t overlay_stack[MAX_OVERLAY_DEPTH];
 static uint8_t overlay_depth = 0;
 
-void gui_init(const Screen *const *screens, uint8_t num_screens) {
+void gui_init(const Surface *const *screens, uint8_t num_screens) {
     slides = screens;
     slide_count = num_screens;
     cur_slide = 0;
@@ -34,9 +34,9 @@ void gui_init(const Screen *const *screens, uint8_t num_screens) {
     overlay_depth = 0;
 }
 
-void gui_push_overlay(const Screen *overlay) {
+void gui_push_overlay(const Surface *overlay) {
     if (overlay_depth < MAX_OVERLAY_DEPTH) {
-        overlay_stack[overlay_depth].screen = overlay;
+        overlay_stack[overlay_depth].surf = overlay;
         // Find first selectable widget or default to 0
         uint8_t first_sel = 0;
         for (uint8_t i = 0; i < overlay->count; i++) {
@@ -61,7 +61,7 @@ void gui_pop_overlay(void) {
 bool gui_is_overlay_active(void) { return overlay_depth > 0; }
 
 // Helper to find the next interactive widget on a screen
-static void step_focus_screen(const Screen *s, uint8_t *focus, int dir) {
+static void step_focus_screen(const Surface *s, uint8_t *focus, int dir) {
     if (!s || s->count == 0)
         return;
     for (int i = 0; i < s->count; i++) {
@@ -76,7 +76,7 @@ static void step_focus_screen(const Screen *s, uint8_t *focus, int dir) {
 
 // Returns the index of the widget if it is the ONLY selectable widget on the screen
 // AND it is editable. Otherwise, returns -1.
-static int get_shortcut_widget_screen(const Screen *s) {
+static int get_shortcut_widget_screen(const Surface *s) {
     int selectable_count = 0;
     int target_idx = -1;
     for (int i = 0; i < s->count; i++) {
@@ -105,10 +105,10 @@ void gui_draw(void) {
         ev |= 0x80000000;
 
     // Resolve active screen and active focus level
-    const Screen *s;
+    const Surface *s;
     uint8_t *focus_ptr;
     if (overlay_depth > 0) {
-        s = overlay_stack[overlay_depth - 1].screen;
+        s = overlay_stack[overlay_depth - 1].surf;
         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
     } else {
         s = slides[cur_slide];
@@ -124,7 +124,7 @@ void gui_draw(void) {
                     gui_pop_overlay();
                     // Resolve back to previous screen
                     if (overlay_depth > 0) {
-                        s = overlay_stack[overlay_depth - 1].screen;
+                        s = overlay_stack[overlay_depth - 1].surf;
                         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
                     } else {
                         s = slides[cur_slide];
@@ -144,7 +144,7 @@ void gui_draw(void) {
             if (overlay_depth > 0) {
                 gui_pop_overlay();
                 if (overlay_depth > 0) {
-                    s = overlay_stack[overlay_depth - 1].screen;
+                    s = overlay_stack[overlay_depth - 1].surf;
                     focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
                 } else {
                     s = slides[cur_slide];
@@ -208,7 +208,7 @@ void gui_draw(void) {
                 if (overlay_depth > 0) {
                     gui_pop_overlay();
                     if (overlay_depth > 0) {
-                        s = overlay_stack[overlay_depth - 1].screen;
+                        s = overlay_stack[overlay_depth - 1].surf;
                         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
                     } else {
                         s = slides[cur_slide];
@@ -239,7 +239,7 @@ void gui_draw(void) {
     }
 
     // 1. Draw widgets on the base screen
-    const Screen *base_s = slides[cur_slide];
+    const Surface *base_s = slides[cur_slide];
     set_draw_bb(base_s->bb);
 
     for (uint8_t i = 0; i < base_s->count; i++) {
@@ -256,24 +256,20 @@ void gui_draw(void) {
 
     // 2. Draw each active overlay from bottom to top of the stack
     for (uint8_t d = 0; d < overlay_depth; d++) {
-        const Screen *ov_s = overlay_stack[d].screen;
+        const Surface *surf = overlay_stack[d].surf;
 
         // Reset offset to do background masking of the popup using absolute coordinates
         reset_draw_bb();
 
-        // Solid black background mask for popup
-        set_draw_mode(DRAW_SUB);
-        fill_rectangle_bb(ov_s->bb, 0xE0);
-
-        // Win95-like shading for overlay box
-        set_draw_mode(DRAW_ADD);
-        draw_rectangle_bb(ov_s->bb, 0x40);
+        // User-defined decoration function (clearing shading the background)
+        if (surf->draw_decoration != NULL)
+            surf->draw_decoration(surf);
 
         // Set draw bb to translate & clip inside the overlay screen bounds
-        set_draw_bb(ov_s->bb);
+        set_draw_bb(surf->bb);
 
-        for (uint8_t i = 0; i < ov_s->count; i++) {
-            const Widget *ov_w = ov_s->widgets[i];
+        for (uint8_t i = 0; i < surf->count; i++) {
+            const Widget *ov_w = surf->widgets[i];
             if (!ov_w->draw)
                 continue;
 

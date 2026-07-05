@@ -157,3 +157,6 @@ void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
             .wp = _wp, .n_valid = _n_valid, .y_data = _y_data, .format_label = _format_label       \
         }                                                                                          \
     }
+
+// Standard decoration for overlay surfaces
+void overlay_decoration(const Surface *surf);

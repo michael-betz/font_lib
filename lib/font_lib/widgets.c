@@ -10,6 +10,16 @@
 
 #define C_FOC 0x88  // intensity value of cursor rectangle
 
+void overlay_decoration(const Surface *surf) {
+    // Solid black background mask for popup
+    set_draw_mode(DRAW_SUB);
+    fill_rectangle_rbb(surf->bb, 4, 0xE0);
+
+    // Win95-like shading for overlay box
+    set_draw_mode(DRAW_ADD);
+    draw_rectangle_rbb(surf->bb, 4, 0x80);
+}
+
 void draw_label(const Widget *w, w_state_t state, unsigned event_flags) {
     char buffer[32] = {0};
     const LblData *d = (const LblData *)w->data;
