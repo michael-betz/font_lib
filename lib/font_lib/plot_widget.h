@@ -21,6 +21,7 @@ typedef struct {
     const unsigned *wp;       // current write pointer for rolling mode, can be NULL
     const unsigned *n_valid;  // Number of valid points in rolling mode, can be NULL
     const int16_t **y_data;   // each of the n_lines elements is a pointer to an array of n_points
+    const char **labels;      // a label for each trace. Can be NULL
     PlotState *state;         // Stores settings set through the popup menu, can be NULL
     void (*format_label)(int16_t value, char *buffer, const int buffer_size);
 } PlotData;
