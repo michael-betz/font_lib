@@ -46,8 +46,8 @@ struct Widget;
 struct Surface;
 
 typedef struct Widget {
-    void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
-    void (*event)(const struct Widget *w, uint32_t ev);  // NULL if not interactive
+    void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags, void *context);
+    void (*event)(const struct Widget *w, uint32_t ev, void *context);  // NULL if not interactive
     bbox_t bb;         // the bounding box of the widget, erased on redraw
     bool selectable;   // Set to false for labels without interaction
     bool editable;     // Set to false for buttons / check-boxes with direct action
@@ -73,8 +73,14 @@ void gui_init(const Surface *const *screens, unsigned num_screens);
 void gui_draw(void);
 
 // Overlay stack management
-void gui_push_overlay(const Surface *overlay);
+
+// Display this surface as an overlay window. An optional context pointer is kept for template
+// surfaces. If not used, set context to NULL
+void gui_push_overlay(const Surface *overlay, void *context);
+
+// Close the overlay window
 void gui_pop_overlay(void);
+
 bool gui_is_overlay_active(void);
 
 // External interface. This needs to be implemented somewhere else...

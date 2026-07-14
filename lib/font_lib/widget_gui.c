@@ -21,6 +21,7 @@ static gui_mode_t mode = MODE_SLIDE;
 typedef struct {
     const Surface *surf;
     uint8_t cur_focus;
+    void *context;  // Some surfaces have a state associated to them. This points to it.
 } overlay_level_t;
 
 static overlay_level_t overlay_stack[MAX_OVERLAY_DEPTH];
@@ -34,9 +35,10 @@ void gui_init(const Surface *const *screens, unsigned num_screens) {
     overlay_depth = 0;
 }
 
-void gui_push_overlay(const Surface *overlay) {
+void gui_push_overlay(const Surface *overlay, void *context) {
     if (overlay_depth < MAX_OVERLAY_DEPTH) {
         overlay_stack[overlay_depth].surf = overlay;
+        overlay_stack[overlay_depth].context = context;
         // Find first selectable widget or default to 0
         unsigned first_sel = 0;
         for (unsigned i = 0; i < overlay->count; i++) {
@@ -89,9 +91,11 @@ void gui_draw(void) {
     // Resolve active screen and active focus level
     const Surface *s;
     uint8_t *focus_ptr;
+    void *context = NULL;
     if (overlay_depth > 0) {
         s = overlay_stack[overlay_depth - 1].surf;
         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
+        context = overlay_stack[overlay_depth - 1].context;
     } else {
         s = slides[cur_slide];
         focus_ptr = &cur_focus;
@@ -153,7 +157,7 @@ void gui_draw(void) {
                 mode = MODE_EDIT;
                 printf("MODE_EDIT\n");
             } else {
-                w->event(w, ev);
+                w->event(w, ev, context);
             }
         }
         break;
@@ -166,7 +170,7 @@ void gui_draw(void) {
         }
         // Otherwise, route events to the widget.
         else if (w && w->event)
-            w->event(w, ev);
+            w->event(w, ev, context);
         break;
     }
 
@@ -190,7 +194,7 @@ void gui_draw(void) {
         if (overlay_depth == 0 && mode != MODE_SLIDE && i == cur_focus) {
             state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
         }
-        base_w->draw(base_w, state, ev);
+        base_w->draw(base_w, state, ev, NULL);
     }
 
     // 2. Draw each active overlay from bottom to top of the stack
@@ -217,7 +221,10 @@ void gui_draw(void) {
             if (d == overlay_depth - 1 && mode != MODE_SLIDE && i == overlay_stack[d].cur_focus) {
                 state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
             }
-            ov_w->draw(ov_w, state, ev | 0x80000000);  // Add dummy event to force draw
+            ov_w->draw(ov_w,
+                       state,
+                       ev | 0x80000000,  // Add dummy event to force draw
+                       overlay_stack[d].context);
         }
     }
 

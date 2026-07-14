@@ -26,8 +26,8 @@ typedef struct {
     void (*format_label)(int16_t value, char *buffer, const int buffer_size);
 } PlotData;
 
-void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
-void event_plot(const Widget *w, uint32_t ev);
+void draw_plot(const Widget *w, w_state_t state, unsigned event_flags, void *context);
+void event_plot(const Widget *w, uint32_t ev, void *context);
 
 #define W_PLOT(_x0,                                                                                \
                _y0,                                                                                \
