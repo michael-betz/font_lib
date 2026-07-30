@@ -6,9 +6,6 @@
 #include <stddef.h>
 #include <stdio.h>
 
-// GUI State Machine
-typedef enum { MODE_SLIDE, MODE_FOCUS, MODE_EDIT } gui_mode_t;
-
 // pointer to a ROM array of ROM Screen pointers
 static const Screen *const *slides;
 static uint8_t slide_count = 0;
@@ -22,6 +19,10 @@ void gui_init(const Screen *const *screens, uint8_t num_screens) {
     cur_slide = 0;
     mode = MODE_SLIDE;
 }
+
+uint8_t gui_get_cur_slide(void) { return cur_slide; }
+uint8_t gui_get_cur_focus(void) { return cur_focus; }
+gui_mode_t gui_get_mode(void) { return mode; }
 
 // Helper to find the next interactive widget on a screen
 static void step_focus(int dir) {
@@ -71,8 +72,13 @@ void gui_draw(void) {
     const Screen *s = slides[cur_slide];
     const Widget *w = (s->count > 0) ? s->widgets[cur_focus] : NULL;
 
+    bool consumed = false;
+    if (mode == MODE_EDIT && w && w->event) {
+        consumed = w->event(w, ev);
+    }
+
     // Handle BACK button globally
-    if (ev & (EV_BACK_S | EV_ENC_L)) {
+    if (!consumed && (ev & (EV_BACK_S | EV_ENC_L))) {
         if (mode == MODE_EDIT) {
             if (get_shortcut_widget(s) >= 0) {
                 mode = MODE_SLIDE;  // Skip focus on exit!
@@ -131,19 +137,18 @@ void gui_draw(void) {
         break;
 
     case MODE_EDIT:
-        // Push confirms edit and returns to focus or slide mode.
-        if (ev & EV_ENC_S) {
-            if (get_shortcut_widget(s) >= 0) {
-                mode = MODE_SLIDE;  // Skip focus on confirm!
-                printf("shortcut: MODE_SLIDE\n");
-            } else {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
+        if (!consumed) {
+            // Push confirms edit and returns to focus or slide mode.
+            if (ev & EV_ENC_S) {
+                if (get_shortcut_widget(s) >= 0) {
+                    mode = MODE_SLIDE;  // Skip focus on confirm!
+                    printf("shortcut: MODE_SLIDE\n");
+                } else {
+                    mode = MODE_FOCUS;
+                    printf("MODE_FOCUS\n");
+                }
             }
         }
-        // Otherwise, route events to the widget.
-        else if (w && w->event)
-            w->event(w, ev);
         break;
     }
 

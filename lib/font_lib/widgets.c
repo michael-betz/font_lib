@@ -130,10 +130,13 @@ void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags) {
         draw_rectangle_rbb(bb_add_spacing(bb, 4), 4, C_FOC);
 }
 
-void event_check_box(const Widget *w, uint32_t ev) {
+bool event_check_box(const Widget *w, uint32_t ev) {
     const CheckBoxData *d = (const CheckBoxData *)w->data;
-    if (ev & EV_ENC_S)
+    if (ev & EV_ENC_S) {
         *d->is_enabled = !(*d->is_enabled);
+        return true;
+    }
+    return false;
 }
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
@@ -157,19 +160,25 @@ void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     }
 }
 
-void event_setting(const Widget *w, uint32_t ev) {
+bool event_setting(const Widget *w, uint32_t ev) {
     const SettingData *d = (const SettingData *)w->data;
+    bool handled = false;
     // Increment / decrement value by step
-    if (ev & EV_ROT_CW)
+    if (ev & EV_ROT_CW) {
         *d->value += d->step;
-    if (ev & EV_ROT_CCW)
+        handled = true;
+    }
+    if (ev & EV_ROT_CCW) {
         *d->value -= d->step;
+        handled = true;
+    }
 
     // Clamp values
     if (*d->value > d->max)
         *d->value = d->max;
     if (*d->value < d->min)
         *d->value = d->min;
+    return handled;
 }
 
 void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags) {
@@ -203,20 +212,26 @@ void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags) {
                    state == W_EDITING ? 0xF0 : 0x40);
 }
 
-void event_v_scroll(const Widget *w, uint32_t ev) {
+bool event_v_scroll(const Widget *w, uint32_t ev) {
     const VScrollData *d = (const VScrollData *)w->data;
+    bool handled = false;
 
     // Increment / decrement value by step
-    if (ev & EV_ROT_CW)
+    if (ev & EV_ROT_CW) {
         *d->position += 1;
-    if (ev & EV_ROT_CCW)
+        handled = true;
+    }
+    if (ev & EV_ROT_CCW) {
         *d->position -= 1;
+        handled = true;
+    }
 
     // Clamp values
     if (*d->position > d->max_position)
         *d->position = d->max_position;
     if (*d->position < d->min_position)
         *d->position = d->min_position;
+    return handled;
 }
 
 // -----------------------------

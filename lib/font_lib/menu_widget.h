@@ -1,0 +1,54 @@
+#pragma once
+#include "font.h"
+#include "widget_gui.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+// -----------------------------
+//  Menu Widget (Prusa Style)
+// -----------------------------
+typedef enum {
+    MENU_INT,
+    MENU_INT_UNIT,
+    MENU_CHECKBOX,
+    MENU_STRING,
+    MENU_ENUM,
+    MENU_ACTION
+} MenuItemType;
+
+typedef struct MenuItem {
+    const char *label;
+    MenuItemType type;
+    void *value; // Pointer to the variable in RAM (or NULL for MENU_ACTION)
+    int min;     // Also count of labels for MENU_ENUM
+    int max;
+    int step;
+    const void *unit; // E.g. " °C" or " %" or label array (const char *const *) for MENU_ENUM
+    void (*callback)(const struct MenuItem *item); // Used for MENU_ACTION
+} MenuItem;
+
+typedef struct {
+    int selected_index;
+    int scroll_offset;
+    bool is_editing_item;
+} MenuState;
+
+typedef struct {
+    const MenuItem *items;
+    int count;
+    uint8_t value_font_idx;
+    MenuState *state;
+} MenuWidgetData;
+
+void draw_menu(const Widget *w, w_state_t state, unsigned event_flags);
+bool event_menu(const Widget *w, uint32_t ev);
+
+#define W_MENU(_x0, _y0, _x1, _y1, _items, _count, _value_font_idx, _state_ptr)                    \
+    &(Widget) {                                                                                    \
+        .draw = draw_menu, .event = event_menu, .bb.left = (_x0), .bb.top = (_y0),                 \
+        .bb.right = (_x1), .bb.bottom = (_y1), .selectable = true, .editable = true,               \
+        .data = &(const MenuWidgetData) {                                                          \
+            .items = (_items), .count = (_count),                                                  \
+            .value_font_idx = (_value_font_idx), .state = (_state_ptr)                             \
+        }                                                                                          \
+    }

@@ -48,7 +48,7 @@ typedef struct {
 } CheckBoxData;
 
 void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags);
-void event_check_box(const Widget *w, uint32_t ev);
+bool event_check_box(const Widget *w, uint32_t ev);
 
 #define W_CHECK_BOX(_x, _y, _text, _is_enabled)                                                    \
     &(Widget) {                                                                                    \
@@ -67,7 +67,7 @@ typedef struct {
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags);
 
-void event_setting(const Widget *w, uint32_t ev);
+bool event_setting(const Widget *w, uint32_t ev);
 
 #define W_SETTING(_x, _y, _label, _value_ptr, _min, _max, _step)                                   \
     &(Widget) {                                                                                    \
@@ -113,7 +113,7 @@ typedef struct {
 } VScrollData;
 
 void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags);
-void event_v_scroll(const Widget *w, uint32_t ev);
+bool event_v_scroll(const Widget *w, uint32_t ev);
 
 #define W_V_SCROLL(_x0, _y0, _y1, _slider_height, _position, _min_position, _max_position)         \
     &(Widget) {                                                                                    \
@@ -157,3 +157,5 @@ void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
             .wp = _wp, .n_valid = _n_valid, .y_data = _y_data, .format_label = _format_label       \
         }                                                                                          \
     }
+
+#include "menu_widget.h"

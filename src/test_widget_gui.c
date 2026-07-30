@@ -49,9 +49,12 @@ unsigned get_event_flags(void) {
 // Example sensor callback
 static void get_temp_cb(char *buf) { sprintf(buf, "\x10Temp: %d °C", frame % 150); }
 
-static void button_cb(const Widget *w, uint32_t ev) {
-    if (ev & EV_ENC_S)
+static bool button_cb(const Widget *w, uint32_t ev) {
+    if (ev & EV_ENC_S) {
         printf("BUTTON event!!!\n");
+        return true;
+    }
+    return false;
 }
 
 static bool state = false;
@@ -135,7 +138,34 @@ static const Widget *const slide4_widgets[] = {
 };
 static const Screen slide4 = {slide4_widgets, 1};
 
-static const Screen *my_slides[] = {&slide1, &slide2, &slide3, &slide4};
+// --------------------------
+//  Fifth slide: Prusa Menu
+// --------------------------
+static int prusa_temp = 215;
+static int prusa_bed = 60;
+static bool prusa_fan = false;
+static int prusa_speed_mode = 1;
+static const char *const speed_modes[] = {"Silent", "Normal", "Fast"};
+static void prusa_autotune_cb(const MenuItem *item) {
+    printf("Prusa action: Autotuning started!\n");
+}
+
+static const MenuItem prusa_menu_items[] = {
+    {"\021Nozzle Temp", MENU_INT_UNIT, &prusa_temp, 0, 300, 5, "°C", NULL},
+    {"\021Bed Temp", MENU_INT_UNIT, &prusa_bed, 0, 120, 5, "°C", NULL},
+    {"\021Print Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL},
+    {"\021Speed Mode", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL},
+    {"\021Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb},
+    {"\021Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL},
+    {"\021Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL}};
+
+static MenuState prusa_menu_state = {0, 0, false};
+
+static const Widget *const slide5_widgets[] = {
+    W_MENU(16, 0, 160, 64, prusa_menu_items, 7, 3, &prusa_menu_state)};
+static const Screen slide5 = {slide5_widgets, 1};
+
+static const Screen *my_slides[] = {&slide1, &slide2, &slide3, &slide4, &slide5};
 
 void test_widget_gui(void) {
     if (frame == 0) {
@@ -151,7 +181,7 @@ void test_widget_gui(void) {
             &f_vollkorn,  // 6
         };
         fnt_set_table(fnt_table, 7);
-        gui_init(my_slides, 4);
+        gui_init(my_slides, 5);
     }
     set_draw_mode(DRAW_SET);
     gui_draw();
