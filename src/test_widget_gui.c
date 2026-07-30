@@ -139,7 +139,7 @@ static const Widget *const slide4_widgets[] = {
 static const Screen slide4 = {slide4_widgets, 1};
 
 // --------------------------
-//  Fifth slide: Prusa Menu
+//  Fifth slide: Prusa Menu (Hierarchical / Recursive)
 // --------------------------
 static int prusa_temp = 215;
 static int prusa_bed = 60;
@@ -150,19 +150,30 @@ static void prusa_autotune_cb(const MenuItem *item) {
     printf("Prusa action: Autotuning started!\n");
 }
 
-static const MenuItem prusa_menu_items[] = {
-    {"\021Nozzle Temp", MENU_INT_UNIT, &prusa_temp, 0, 300, 5, "°C", NULL},
-    {"\021Bed Temp", MENU_INT_UNIT, &prusa_bed, 0, 120, 5, "°C", NULL},
-    {"\021Print Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL},
-    {"\021Speed Mode", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL},
-    {"\021Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb},
-    {"\021Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL},
-    {"\021Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL}};
+// Submenu levels
+static const MenuItem tune_menu_items[] = {
+    {"\020Nozzle Temp", MENU_INT_UNIT, &prusa_temp, 0, 300, 5, "°C", NULL},
+    {"\020Bed Temp", MENU_INT_UNIT, &prusa_bed, 0, 120, 5, "°C", NULL},
+    {"\020Print Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL}};
 
-static MenuState prusa_menu_state = {0, 0, false};
+static const MenuItem settings_menu_items[] = {
+    {"\020Speed Mode", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL},
+    {"\020Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb}};
+
+static const MenuItem info_menu_items[] = {
+    {"\020Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL},
+    {"\020Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL}};
+
+// Root level
+static const MenuItem prusa_menu_items[] = {
+    {"\020Tune", MENU_SUBMENU, (void *)tune_menu_items, 3, 0, 0, NULL, NULL},
+    {"\020Settings", MENU_SUBMENU, (void *)settings_menu_items, 2, 0, 0, NULL, NULL},
+    {"\020Info", MENU_SUBMENU, (void *)info_menu_items, 2, 0, 0, NULL, NULL}};
+
+static MenuState prusa_menu_state = {0};
 
 static const Widget *const slide5_widgets[] = {
-    W_MENU(16, 0, 160, 64, prusa_menu_items, 7, 3, &prusa_menu_state)};
+    W_MENU(16, 0, 160, 64, prusa_menu_items, 3, 1, &prusa_menu_state)};
 static const Screen slide5 = {slide5_widgets, 1};
 
 static const Screen *my_slides[] = {&slide1, &slide2, &slide3, &slide4, &slide5};

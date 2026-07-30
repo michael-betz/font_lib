@@ -55,12 +55,33 @@ static const MenuItem my_menu_items[] = {
     {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL}
 };
 
-static MenuState mock_menu_state = {0, 0, false};
+static MenuState mock_menu_state = {0};
 
 static const Widget *const mock_menu_slide_widgets[] = {
     W_MENU(0, 0, 256, 64, my_menu_items, 6, 1, &mock_menu_state)
 };
 static const Screen mock_menu_slide = {mock_menu_slide_widgets, 1};
+
+// Nested submenu mock variables
+static bool submenu_action_called = false;
+static void submenu_action_cb(const MenuItem *item) {
+    submenu_action_called = true;
+}
+
+static const MenuItem my_submenu_items[] = {
+    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb}
+};
+
+static const MenuItem root_menu_items[] = {
+    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL}
+};
+
+static MenuState recursive_menu_state = {0};
+
+static const Widget *const mock_recursive_menu_widgets[] = {
+    W_MENU(0, 0, 256, 64, root_menu_items, 1, 1, &recursive_menu_state)
+};
+static const Screen mock_recursive_menu_slide = {mock_recursive_menu_widgets, 1};
 
 void setUp(void) {
     fnt_init_from_header(&f_fixed);
@@ -73,9 +94,26 @@ void setUp(void) {
     menu_bool_val = false;
     menu_action_called = false;
 
-    mock_menu_state.selected_index = 0;
-    mock_menu_state.scroll_offset = 0;
+    // Reset simple menu state
+    for (int i = 0; i < MENU_MAX_DEPTH; i++) {
+        mock_menu_state.stack[i].items = NULL;
+        mock_menu_state.stack[i].count = 0;
+        mock_menu_state.stack[i].selected_index = 0;
+        mock_menu_state.stack[i].scroll_offset = 0;
+    }
+    mock_menu_state.depth = 0;
     mock_menu_state.is_editing_item = false;
+
+    // Reset recursive menu state
+    submenu_action_called = false;
+    for (int i = 0; i < MENU_MAX_DEPTH; i++) {
+        recursive_menu_state.stack[i].items = NULL;
+        recursive_menu_state.stack[i].count = 0;
+        recursive_menu_state.stack[i].selected_index = 0;
+        recursive_menu_state.stack[i].scroll_offset = 0;
+    }
+    recursive_menu_state.depth = 0;
+    recursive_menu_state.is_editing_item = false;
 }
 
 void tearDown(void) {
@@ -190,36 +228,36 @@ void test_menu_navigation_and_scrolling(void) {
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
-    TEST_ASSERT_EQUAL(0, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(0, mock_menu_state.scroll_offset);
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset);
     TEST_ASSERT_EQUAL(false, mock_menu_state.is_editing_item);
 
     // Rotate CW to go to second item
     mock_event_flags = EV_ROT_CW;
     gui_draw();
-    TEST_ASSERT_EQUAL(1, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(0, mock_menu_state.scroll_offset);
+    TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset);
 
     // Navigate to 4th item (selected_idx = 3)
     mock_event_flags = EV_ROT_CW;
     gui_draw(); // item 2
     mock_event_flags = EV_ROT_CW;
     gui_draw(); // item 3
-    TEST_ASSERT_EQUAL(3, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(0, mock_menu_state.scroll_offset);
+    TEST_ASSERT_EQUAL(3, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset);
 
     // Navigate to 5th item (selected_idx = 4). Since screen only fits 4 rows (64 / 14 = 4),
     // scroll offset must scroll down by 1!
     mock_event_flags = EV_ROT_CW;
     gui_draw(); // item 4
-    TEST_ASSERT_EQUAL(4, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(1, mock_menu_state.scroll_offset);
+    TEST_ASSERT_EQUAL(4, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].scroll_offset);
 
     // Navigate back CCW
     mock_event_flags = EV_ROT_CCW;
     gui_draw(); // item 3
-    TEST_ASSERT_EQUAL(3, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(1, mock_menu_state.scroll_offset); // scroll offset remains at 1 since item 3 is visible [1, 2, 3, 4]
+    TEST_ASSERT_EQUAL(3, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].scroll_offset); // scroll offset remains at 1 since item 3 is visible [1, 2, 3, 4]
 
     // CCW again to item 0
     mock_event_flags = EV_ROT_CCW;
@@ -228,8 +266,8 @@ void test_menu_navigation_and_scrolling(void) {
     gui_draw(); // item 1
     mock_event_flags = EV_ROT_CCW;
     gui_draw(); // item 0
-    TEST_ASSERT_EQUAL(0, mock_menu_state.selected_index);
-    TEST_ASSERT_EQUAL(0, mock_menu_state.scroll_offset); // scrolled back up
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset); // scrolled back up
 }
 
 void test_menu_checkbox_toggle(void) {
@@ -243,7 +281,7 @@ void test_menu_checkbox_toggle(void) {
     // Navigate to 2nd item (Heater checkbox at index 1)
     mock_event_flags = EV_ROT_CW;
     gui_draw();
-    TEST_ASSERT_EQUAL(1, mock_menu_state.selected_index);
+    TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].selected_index);
     
     // Click encoder on checkbox to toggle
     menu_bool_val = false;
@@ -274,7 +312,7 @@ void test_menu_action_trigger(void) {
     gui_draw();
     mock_event_flags = EV_ROT_CW;
     gui_draw();
-    TEST_ASSERT_EQUAL(3, mock_menu_state.selected_index);
+    TEST_ASSERT_EQUAL(3, mock_menu_state.stack[0].selected_index);
 
     // Trigger action
     menu_action_called = false;
@@ -334,7 +372,7 @@ void test_menu_enum_editing(void) {
     gui_draw();
     mock_event_flags = EV_ROT_CW;
     gui_draw();
-    TEST_ASSERT_EQUAL(2, mock_menu_state.selected_index);
+    TEST_ASSERT_EQUAL(2, mock_menu_state.stack[0].selected_index);
 
     // Click to edit
     menu_enum_val = 0;
@@ -363,6 +401,47 @@ void test_menu_enum_editing(void) {
     TEST_ASSERT_EQUAL(false, mock_menu_state.is_editing_item);
 }
 
+void test_recursive_submenus(void) {
+    const Screen *const screens[] = {&mock_recursive_menu_slide};
+    gui_init(screens, 1);
+
+    // Initial state: root menu has 1 item "Settings" (MENU_SUBMENU)
+    // Enter menu
+    mock_event_flags = EV_ENC_S;
+    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.depth);
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[0].selected_index);
+    TEST_ASSERT_EQUAL(root_menu_items, recursive_menu_state.stack[0].items);
+
+    // Click "Settings" (index 0) to enter the submenu
+    mock_event_flags = EV_ENC_S;
+    gui_draw();
+    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth); // depth increases to 1!
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[1].selected_index);
+    TEST_ASSERT_EQUAL(my_submenu_items, recursive_menu_state.stack[1].items);
+    TEST_ASSERT_EQUAL(1, recursive_menu_state.stack[1].count);
+
+    // Trigger action inside submenu
+    submenu_action_called = false;
+    mock_event_flags = EV_ENC_S;
+    gui_draw();
+    TEST_ASSERT_EQUAL(true, submenu_action_called);
+    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth); // depth still 1
+
+    // Press Back to return to root Settings
+    mock_event_flags = EV_BACK_S;
+    gui_draw();
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.depth); // depth back to 0
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[0].selected_index); // parent selection preserved
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode()); // still in EDIT mode inside the menu
+
+    // Press Back again to exit the entire Menu widget
+    mock_event_flags = EV_BACK_S;
+    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_SLIDE, gui_get_mode()); // exits to MODE_SLIDE since it is a shortcut slide!
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
     RUN_TEST(test_initial_state);
@@ -374,5 +453,6 @@ int main(int argc, char **argv) {
     RUN_TEST(test_menu_action_trigger);
     RUN_TEST(test_menu_integer_editing);
     RUN_TEST(test_menu_enum_editing);
+    RUN_TEST(test_recursive_submenus);
     return UNITY_END();
 }

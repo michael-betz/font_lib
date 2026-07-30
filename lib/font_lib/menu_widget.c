@@ -5,6 +5,15 @@
 
 #define C_FOC 0x88  // intensity value of cursor rectangle
 
+static void ensure_initialized(MenuState *st, const MenuWidgetData *d) {
+    if (st->depth == 0 && st->stack[0].items == NULL) {
+        st->stack[0].items = d->items;
+        st->stack[0].count = d->count;
+        st->stack[0].selected_index = 0;
+        st->stack[0].scroll_offset = 0;
+    }
+}
+
 void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
     const MenuWidgetData *d = (const MenuWidgetData *)w->data;
     MenuState *st = d->state;
@@ -13,33 +22,37 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
     if (event_flags == 0)
         return;
 
-    int row_height = 14;
+    ensure_initialized(st, d);
+
+    MenuLevel *active = &st->stack[st->depth];
+
+    int row_height = 16;
     int n_visible_rows = (w->bb.bottom - w->bb.top) / row_height;
     if (n_visible_rows <= 0)
         n_visible_rows = 4;
 
     // Make sure index limits are correct
-    if (st->selected_index < 0)
-        st->selected_index = 0;
-    if (st->selected_index >= d->count)
-        st->selected_index = d->count - 1;
+    if (active->selected_index < 0)
+        active->selected_index = 0;
+    if (active->selected_index >= active->count)
+        active->selected_index = active->count - 1;
 
-    if (st->selected_index < st->scroll_offset) {
-        st->scroll_offset = st->selected_index;
+    if (active->selected_index < active->scroll_offset) {
+        active->scroll_offset = active->selected_index;
     }
-    if (st->selected_index >= st->scroll_offset + n_visible_rows) {
-        st->scroll_offset = st->selected_index - n_visible_rows + 1;
+    if (active->selected_index >= active->scroll_offset + n_visible_rows) {
+        active->scroll_offset = active->selected_index - n_visible_rows + 1;
     }
 
     set_draw_mode(DRAW_SET);
 
     // Draw the visible rows
     for (int i = 0; i < n_visible_rows; i++) {
-        int idx = st->scroll_offset + i;
-        if (idx >= d->count)
+        int idx = active->scroll_offset + i;
+        if (idx >= active->count)
             break;
 
-        const MenuItem *item = &d->items[idx];
+        const MenuItem *item = &active->items[idx];
         int y_row_top = w->bb.top + i * row_height;
         int y_center = y_row_top + row_height / 2;
 
@@ -82,18 +95,21 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
             int val = *(int *)item->value;
             snprintf(val_buf + 1, sizeof(val_buf) - 1, "%s", labels[val]);
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
-        } else if (item->type == MENU_ACTION) {
+        } else if (item->type == MENU_SUBMENU) {
             snprintf(val_buf + 1, sizeof(val_buf) - 1, ">");
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
         }
 
         // Highlight selected row
-        if (idx == st->selected_index) {
+        if (idx == active->selected_index) {
             if (state == W_FOCUSED || state == W_EDITING) {
                 if (st->is_editing_item) {
                     // Invert just the value area
                     set_draw_mode(DRAW_INV);
-                    fill_rectangle_rbb(bb_add_spacing(val_bb, 3), 4, 0xFF);
+                    bbox_t tmp = bb_add_spacing(val_bb, 1);
+                    tmp.left--;
+                    tmp.right++;
+                    fill_rectangle_rbb(tmp, 4, 0xFF);
                     set_draw_mode(DRAW_SET);
                 } else {
                     // Draw selection box around the entire row
@@ -108,16 +124,16 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
     }
 
     // Draw scrollbar if there are more items than visible rows
-    if (d->count > n_visible_rows) {
+    if (active->count > n_visible_rows) {
         int sb_x = w->bb.right - 5;
         int track_h = w->bb.bottom - w->bb.top;
         draw_vline(sb_x + 1, w->bb.top, w->bb.bottom, 0x40);
 
-        int slider_h = track_h * n_visible_rows / d->count;
+        int slider_h = track_h * n_visible_rows / active->count;
         if (slider_h < 6)
             slider_h = 6;
-        int slider_y =
-            w->bb.top + (st->scroll_offset * (track_h - slider_h)) / (d->count - n_visible_rows);
+        int slider_y = w->bb.top + (active->scroll_offset * (track_h - slider_h)) /
+                                       (active->count - n_visible_rows);
         fill_rectangle(sb_x, slider_y, sb_x + 3, slider_y + slider_h, 0x88);
     }
 }
@@ -126,8 +142,12 @@ bool event_menu(const Widget *w, uint32_t ev) {
     const MenuWidgetData *d = (const MenuWidgetData *)w->data;
     MenuState *st = d->state;
 
+    ensure_initialized(st, d);
+
+    MenuLevel *active = &st->stack[st->depth];
+
     if (st->is_editing_item) {
-        const MenuItem *item = &d->items[st->selected_index];
+        const MenuItem *item = &active->items[active->selected_index];
 
         // Handle Back button to stop editing
         if (ev & EV_BACK_S) {
@@ -172,19 +192,19 @@ bool event_menu(const Widget *w, uint32_t ev) {
         // We are navigating the menu items
         if (ev & (EV_ROT_CW | EV_ROT_CCW)) {
             if (ev & EV_ROT_CW) {
-                if (st->selected_index < d->count - 1) {
-                    st->selected_index++;
+                if (active->selected_index < active->count - 1) {
+                    active->selected_index++;
                 }
             } else {
-                if (st->selected_index > 0) {
-                    st->selected_index--;
+                if (active->selected_index > 0) {
+                    active->selected_index--;
                 }
             }
             return true;  // consumed
         }
 
         if (ev & EV_ENC_S) {
-            const MenuItem *item = &d->items[st->selected_index];
+            const MenuItem *item = &active->items[active->selected_index];
             if (item->type == MENU_CHECKBOX) {
                 bool *val = (bool *)item->value;
                 *val = !(*val);
@@ -192,11 +212,31 @@ bool event_menu(const Widget *w, uint32_t ev) {
                 if (item->callback) {
                     item->callback(item);
                 }
+            } else if (item->type == MENU_SUBMENU) {
+                if (st->depth < MENU_MAX_DEPTH - 1) {
+                    st->depth++;
+                    MenuLevel *next = &st->stack[st->depth];
+                    next->items = (const MenuItem *)item->value;
+                    next->count = item->min;
+                    next->selected_index = 0;
+                    next->scroll_offset = 0;
+                }
             } else if (item->type == MENU_INT || item->type == MENU_INT_UNIT ||
                        item->type == MENU_ENUM) {
                 st->is_editing_item = true;
             }
             return true;  // consumed
+        }
+
+        if (ev & EV_BACK_S) {
+            if (st->depth > 0) {
+                // Restore state: pop from depth
+                // Clear current depth slot for clean behavior next time we enter
+                st->stack[st->depth].items = NULL;
+                st->stack[st->depth].count = 0;
+                st->depth--;
+                return true;  // consumed
+            }
         }
     }
 

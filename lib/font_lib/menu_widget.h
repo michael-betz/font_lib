@@ -13,23 +13,33 @@ typedef enum {
     MENU_CHECKBOX,
     MENU_STRING,
     MENU_ENUM,
-    MENU_ACTION
+    MENU_ACTION,
+    MENU_SUBMENU
 } MenuItemType;
 
 typedef struct MenuItem {
     const char *label;
     MenuItemType type;
-    void *value; // Pointer to the variable in RAM (or NULL for MENU_ACTION)
-    int min;     // Also count of labels for MENU_ENUM
+    void *value; // Pointer to the variable in RAM (or NULL for MENU_ACTION / MENU_SUBMENU)
+    int min;     // Also count of labels for MENU_ENUM, or count of children for MENU_SUBMENU
     int max;
     int step;
     const void *unit; // E.g. " °C" or " %" or label array (const char *const *) for MENU_ENUM
     void (*callback)(const struct MenuItem *item); // Used for MENU_ACTION
 } MenuItem;
 
+#define MENU_MAX_DEPTH 6
+
 typedef struct {
+    const MenuItem *items;
+    int count;
     int selected_index;
     int scroll_offset;
+} MenuLevel;
+
+typedef struct {
+    MenuLevel stack[MENU_MAX_DEPTH];
+    int depth;
     bool is_editing_item;
 } MenuState;
 
