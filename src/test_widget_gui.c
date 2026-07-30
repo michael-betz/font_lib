@@ -152,29 +152,132 @@ static void prusa_autotune_cb(const MenuItem *item) {
 
 // Submenu levels
 static const MenuItem tune_menu_items[] = {
-    {"\020Nozzle Temp", MENU_INT_UNIT, &prusa_temp, 0, 300, 5, "°C", NULL},
-    {"\020Bed Temp", MENU_INT_UNIT, &prusa_bed, 0, 120, 5, "°C", NULL},
-    {"\020Print Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL}};
+    {
+        "\020Nozzle Temp",
+        MENU_INT_UNIT,
+        &prusa_temp,
+        0,
+        300,
+        5,
+        "°C",
+        NULL,
+        "\023Set target temp.\nfor extruder.\nRec: 215 °C",
+    },
+    {
+        "\020Bed Temp",
+        MENU_INT_UNIT,
+        &prusa_bed,
+        0,
+        120,
+        5,
+        "°C",
+        NULL,
+        "\023Set target temp.\nfor heatbed.\nRec: 60 °C",
+    },
+    {
+        "\020Print Fan",
+        MENU_CHECKBOX,
+        &prusa_fan,
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Toggle print\ncooling fan\nON or OFF.",
+    },
+};
 
 static const MenuItem settings_menu_items[] = {
-    {"\020Speed Mode", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL},
-    {"\020Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb}};
+    {
+        "\020Speed Mode",
+        MENU_ENUM,
+        &prusa_speed_mode,
+        0,
+        3,
+        1,
+        speed_modes,
+        NULL,
+        "\023Set printing speed\nand noise profile.",
+    },
+    {
+        "\020Autotune PID",
+        MENU_ACTION,
+        NULL,
+        0,
+        0,
+        0,
+        NULL,
+        prusa_autotune_cb,
+        "\023Run nozzle PID\ncalibration to\nsteady temp-\nerature control.",
+    },
+};
 
 static const MenuItem info_menu_items[] = {
-    {"\020Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL},
-    {"\020Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL}};
+    {
+        "\020Model",
+        MENU_STRING,
+        "Prusa MK4",
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\0233D Printer model\nname and variant.",
+    },
+    {
+        "\020Firmware",
+        MENU_STRING,
+        "v6.0.4",
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Currently active\nfirmware version.",
+    },
+};
 
 // Root level
 static const MenuItem prusa_menu_items[] = {
-    {"\020Tune", MENU_SUBMENU, (void *)tune_menu_items, 3, 0, 0, NULL, NULL},
-    {"\020Settings", MENU_SUBMENU, (void *)settings_menu_items, 2, 0, 0, NULL, NULL},
-    {"\020Info", MENU_SUBMENU, (void *)info_menu_items, 2, 0, 0, NULL, NULL}};
+    {"\020Tune",
+     MENU_SUBMENU,
+     (void *)tune_menu_items,
+     3,
+     0,
+     0,
+     NULL,
+     NULL,
+     "\023Adjust live print\nparameters like\nnozzle or bed\ntemperatures."},
+    {
+        "\020Settings",
+        MENU_SUBMENU,
+        (void *)settings_menu_items,
+        2,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Configure hardware\nprofiles, cali-\nbration, and\nspeed modes.",
+    },
+    {
+        "\020Info",
+        MENU_SUBMENU,
+        (void *)info_menu_items,
+        2,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023View printer model\nand active firmware\ninformation.",
+    },
+};
 
 static MenuState prusa_menu_state = {0};
 
 static const Widget *const slide5_widgets[] = {
-    W_MENU(16, 0, 160, 64, prusa_menu_items, 3, 1, &prusa_menu_state)};
-static const Screen slide5 = {slide5_widgets, 1};
+    W_MENU(10, 0, 140, 64, prusa_menu_items, 3, 1, &prusa_menu_state),
+    W_MENU_HELP(140, 4, 250, 64, &prusa_menu_state)};
+static const Screen slide5 = {slide5_widgets, 2};
 
 static const Screen *my_slides[] = {&slide1, &slide2, &slide3, &slide4, &slide5};
 

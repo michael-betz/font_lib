@@ -242,3 +242,36 @@ bool event_menu(const Widget *w, uint32_t ev) {
 
     return false;
 }
+
+void draw_menu_help(const Widget *w, w_state_t state, unsigned event_flags) {
+    const MenuHelpWidgetData *d = (const MenuHelpWidgetData *)w->data;
+    MenuState *st = d->state;
+
+    // only redraw on events
+    if (event_flags == 0)
+        return;
+
+    // If the menu hasn't been initialized yet, do nothing
+    if (st->stack[0].items == NULL)
+        return;
+
+    if (st->depth < 0 || st->depth >= MENU_MAX_DEPTH)
+        return;
+
+    MenuLevel *active = &st->stack[st->depth];
+    if (active->items == NULL || active->count == 0)
+        return;
+
+    if (active->selected_index < 0 || active->selected_index >= active->count)
+        return;
+
+    const MenuItem *item = &active->items[active->selected_index];
+
+    set_draw_mode(DRAW_SET);
+
+    if (item->help_text != NULL) {
+        // Draw help text starting a few pixels down for a neat layout.
+        // multi-line text is natively supported by our \n parsing in fnt_draw_text.
+        fnt_draw_text(w->bb.right, w->bb.top, item->help_text, 128, H_RIGHT | V_TOP);
+    }
+}

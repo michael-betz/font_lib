@@ -47,12 +47,12 @@ static void menu_action_cb(const MenuItem *item) {
 static const char *const menu_enum_labels[] = {"Off", "Low", "High"};
 
 static const MenuItem my_menu_items[] = {
-    {"Temp", MENU_INT_UNIT, &menu_int_val, 0, 300, 5, " °C", NULL},
-    {"Heater", MENU_CHECKBOX, &menu_bool_val, 0, 0, 0, NULL, NULL},
-    {"Fan Mode", MENU_ENUM, &menu_enum_val, 0, 3, 1, menu_enum_labels, NULL},
-    {"Trigger Fan", MENU_ACTION, NULL, 0, 0, 0, NULL, menu_action_cb},
-    {"Extra 1", MENU_STRING, "Info", 0, 0, 0, NULL, NULL},
-    {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL}
+    {"Temp", MENU_INT_UNIT, &menu_int_val, 0, 300, 5, " °C", NULL, NULL},
+    {"Heater", MENU_CHECKBOX, &menu_bool_val, 0, 0, 0, NULL, NULL, NULL},
+    {"Fan Mode", MENU_ENUM, &menu_enum_val, 0, 3, 1, menu_enum_labels, NULL, NULL},
+    {"Trigger Fan", MENU_ACTION, NULL, 0, 0, 0, NULL, menu_action_cb, NULL},
+    {"Extra 1", MENU_STRING, "Info", 0, 0, 0, NULL, NULL, NULL},
+    {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL, NULL}
 };
 
 static MenuState mock_menu_state = {0};
@@ -69,11 +69,11 @@ static void submenu_action_cb(const MenuItem *item) {
 }
 
 static const MenuItem my_submenu_items[] = {
-    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb}
+    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb, NULL}
 };
 
 static const MenuItem root_menu_items[] = {
-    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL}
+    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL, NULL}
 };
 
 static MenuState recursive_menu_state = {0};

@@ -26,6 +26,7 @@ typedef struct MenuItem {
     int step;
     const void *unit; // E.g. " °C" or " %" or label array (const char *const *) for MENU_ENUM
     void (*callback)(const struct MenuItem *item); // Used for MENU_ACTION
+    const char *help_text; // Contextual multi-line help string
 } MenuItem;
 
 #define MENU_MAX_DEPTH 6
@@ -53,6 +54,12 @@ typedef struct {
 void draw_menu(const Widget *w, w_state_t state, unsigned event_flags);
 bool event_menu(const Widget *w, uint32_t ev);
 
+typedef struct {
+    MenuState *state;
+} MenuHelpWidgetData;
+
+void draw_menu_help(const Widget *w, w_state_t state, unsigned event_flags);
+
 #define W_MENU(_x0, _y0, _x1, _y1, _items, _count, _value_font_idx, _state_ptr)                    \
     &(Widget) {                                                                                    \
         .draw = draw_menu, .event = event_menu, .bb.left = (_x0), .bb.top = (_y0),                 \
@@ -60,5 +67,14 @@ bool event_menu(const Widget *w, uint32_t ev);
         .data = &(const MenuWidgetData) {                                                          \
             .items = (_items), .count = (_count),                                                  \
             .value_font_idx = (_value_font_idx), .state = (_state_ptr)                             \
+        }                                                                                          \
+    }
+
+#define W_MENU_HELP(_x0, _y0, _x1, _y1, _state_ptr)                                                \
+    &(Widget) {                                                                                    \
+        .draw = draw_menu_help, .event = NULL, .bb.left = (_x0), .bb.top = (_y0),                  \
+        .bb.right = (_x1), .bb.bottom = (_y1), .selectable = false, .editable = false,             \
+        .data = &(const MenuHelpWidgetData) {                                                      \
+            .state = (_state_ptr)                                                                  \
         }                                                                                          \
     }
