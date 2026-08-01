@@ -18,7 +18,7 @@ I know there are many out there already but none of them ticked all the boxes fo
   - [x] Re-usable screen manager (which screen is shown) and event system (short / long button push events, encoder events)
   - [x] Re-usable menu system
   - [ ] How to jump between screen
-  - [ ] Dynamically defined widgets (immediate mode?)
+  - [ ] Dynamically defined widgets (immediate mode?) This is useful to dynamically adjust plot settings for example.
 
 
 # Simulator
