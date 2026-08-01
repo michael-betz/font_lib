@@ -142,7 +142,7 @@ const font_header_t f_monogram = {
     .map_table = code_points_monogram,
     .glyph_description_table = glyph_dsc_monogram,
     .glyph_data_table = glyphs_monogram,
-    .linespace = 13,
+    .linespace = 11,
     .flags = 0,
     .name = "monogram"
 };

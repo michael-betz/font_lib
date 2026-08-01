@@ -14,9 +14,11 @@ I know there are many out there already but none of them ticked all the boxes fo
   - [x] Bits per pixel and framebuffer size are defined at compile time
   - [x] Low level graphics: line, ellipse. Both can be anti-aliased
   - [x] Rectangle, filled rectangle, rectangle with rounded corners, filled ellipse
-  - [ ] Higher level graphics: updateable label, message box, button, progress bar
-  - [ ] Re-usable screen manager (which screen is shown) and event system (short / long button push events, encoder events)
-  - [ ] Re-usable menu system
+  - [x] Higher level graphics: updateable label, message box, button, progress bar
+  - [x] Re-usable screen manager (which screen is shown) and event system (short / long button push events, encoder events)
+  - [x] Re-usable menu system
+  - [ ] How to jump between screen
+  - [ ] Dynamically defined widgets (immediate mode?)
 
 
 # Simulator

@@ -268,15 +268,15 @@ static const MenuItem prusa_menu_items[] = {
         0,
         NULL,
         NULL,
-        "\023View printer model\nand active firmware\ninformation.",
+        "\023View printer\nmodel and active\nfirmware infor-\nmation.",
     },
 };
 
 static MenuState prusa_menu_state = {0};
 
 static const Widget *const slide5_widgets[] = {
-    W_MENU(10, 0, 140, 64, prusa_menu_items, 3, 1, &prusa_menu_state),
-    W_MENU_HELP(140, 4, 250, 64, &prusa_menu_state)};
+    W_MENU(10, 0, 145, 64, prusa_menu_items, 3, 1, &prusa_menu_state),
+    W_MENU_HELP(145, 4, 250, 64, &prusa_menu_state)};
 static const Screen slide5 = {slide5_widgets, 2};
 
 static const Screen *my_slides[] = {&slide1, &slide2, &slide3, &slide4, &slide5};
