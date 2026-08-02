@@ -113,10 +113,12 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
                     set_draw_mode(DRAW_SET);
                 } else {
                     // Draw selection box around the entire row
-                    bbox_t row_bb = {w->bb.left + 2,
-                                     w->bb.right - 10,
-                                     y_row_top + 1,
-                                     y_row_top + row_height - 1};
+                    bbox_t row_bb = {
+                        .left = w->bb.left + 2,
+                        .top = y_row_top + 1,
+                        .right = w->bb.right - 10,
+                        .bottom = y_row_top + row_height - 1
+                    };
                     draw_rectangle_rbb(row_bb, 3, C_FOC);
                 }
             }
