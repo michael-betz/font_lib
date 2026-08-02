@@ -21,14 +21,14 @@ static int mock_setting_val = 50;
 static const Widget *const mock_slide1_widgets[] = {
     W_LABEL(10, 10, -1, -1, "Label 1", NULL, H_LEFT | V_TOP),
     W_CHECK_BOX(10, 25, "CB 1", &mock_checkbox_val),
-    W_SETTING(10, 40, "Setting 1", &mock_setting_val, 0, 100, 5)
+    W_SETTING(10, 40, "Setting 1", &mock_setting_val, 0, 100, 5, NULL)
 };
 static const Surface mock_slide1 = {mock_slide1_widgets, 3, {0, 0, 255, 63}, NULL};
 
 // Slide 2: Exactly one selectable and editable widget (shortcut)
 static const Widget *const mock_slide2_widgets[] = {
     W_LABEL(10, 10, -1, -1, "Label 2", NULL, H_LEFT | V_TOP),
-    W_SETTING(10, 40, "Setting 2", &mock_setting_val, 0, 100, 5)
+    W_SETTING(10, 40, "Setting 2", &mock_setting_val, 0, 100, 5, NULL)
 };
 static const Surface mock_slide2 = {mock_slide2_widgets, 2, {0, 0, 255, 63}, NULL};
 

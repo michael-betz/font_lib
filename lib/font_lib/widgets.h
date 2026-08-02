@@ -63,6 +63,7 @@ typedef struct {
     const char *label;
     int *value;  // Points to RAM, but the SettingData struct itself is in ROM
     int min, max, step;
+    const font_header_t *font; // User-definable font for tiny settings
 } SettingData;
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags);
@@ -70,22 +71,22 @@ void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags);
 
 bool event_setting(const Widget *w, uint32_t ev);
 
-#define W_SETTING(_x, _y, _label, _value_ptr, _min, _max, _step)                                   \
+#define W_SETTING(_x, _y, _label, _value_ptr, _min, _max, _step, _font)                            \
     &(const Widget) {                                                                              \
         .draw = draw_setting, .event = event_setting, .bb.left = (_x), .bb.bottom = (_y),          \
         .selectable = true, .editable = true, .data = &(const SettingData) {                       \
             .label = (_label), .value = (_value_ptr), .min = (_min), .max = (_max),                \
-            .step = (_step)                                                                        \
+            .step = (_step), .font = (_font)                                                       \
         }                                                                                          \
     }
 
-#define W_TINY_SETTING(_x0, _y0, _x1, _y1, _label, _value_ptr, _min, _max, _step)                  \
+#define W_TINY_SETTING(_x0, _y0, _x1, _y1, _label, _value_ptr, _min, _max, _step, _font)           \
     &(const Widget) {                                                                              \
         .draw = draw_tiny_setting, .event = event_setting, .bb.left = _x0, .bb.top = _y0,          \
         .bb.right = _x1, .bb.bottom = _y1, .selectable = true, .editable = true,                   \
         .data = &(const SettingData) {                                                             \
             .label = (_label), .value = (_value_ptr), .min = (_min), .max = (_max),                \
-            .step = (_step)                                                                        \
+            .step = (_step), .font = (_font)                                                       \
         }                                                                                          \
     }
 

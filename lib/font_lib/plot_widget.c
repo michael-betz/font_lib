@@ -4,6 +4,8 @@
 #include "widgets.h"
 #include <stdio.h>
 
+extern const font_header_t f_fixed46;
+
 #define MAX_TRACES 6
 
 #define FL_MAN_SCALE (1 << 0)
@@ -48,8 +50,8 @@ static const Surface trace_select_overlay = {
 static const Widget *const menu_widgets[] = {
     W_BUTTON(6, 3 + 0, 13, 3 + 5, "T", open_trace_select_cb),
     W_BUTTON(6, 3 + 12, 13, 3 + 17, "C", open_trace_select_cb),
-    W_TINY_SETTING(6, 3 + 24, 13, 3 + 29, "Ofs", &y_offset, -2000, 2000, 10),
-    W_TINY_SETTING(6, 3 + 36, 13, 3 + 41, "Scl", &y_scale, -2000, 2000, 10),
+    W_TINY_SETTING(6, 3 + 24, 13, 3 + 29, "Ofs", &y_offset, -2000, 2000, 10, &f_fixed46),
+    W_TINY_SETTING(6, 3 + 36, 13, 3 + 41, "Scl", &y_scale, -2000, 2000, 10, &f_fixed46),
     W_CHECK_BOX(7, 3 + 52, "A", &is_autoscale),
 };
 static const Surface plot_menu_overlay = {.widgets = menu_widgets,

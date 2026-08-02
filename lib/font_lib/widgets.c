@@ -159,6 +159,10 @@ void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     if (event_flags == 0)
         return;
 
+    if (d->font != NULL) {
+        fnt_init_from_header(d->font);
+    }
+
     // Draw the text inside
     bbox_t bb =
         fnt_draw_printf(w->bb.left, w->bb.bottom, H_LEFT | V_MIDDLE, "%s %d", d->label, *d->value);
@@ -183,7 +187,9 @@ void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     int x_c = (w->bb.left + w->bb.right + 1) / 2;
     int y_c = (w->bb.top + w->bb.bottom + 1) / 2;
 
-    fnt_init_from_header(&f_fixed46);
+    if (d->font != NULL) {
+        fnt_init_from_header(d->font);
+    }
     set_draw_mode(DRAW_ADD);
 
     if (state == W_EDITING) {

@@ -76,8 +76,8 @@ static const Surface slide1 = {slide1_widgets, 6, {0, 0, 255, 63}};
 int fan_speed = 50, heater = 50;
 static const Widget *const slide2_widgets[] = {
     W_LABEL(128, 2, -1, -1, "\x16 Fan Controls", NULL, H_MIDDLE | V_TOP),
-    W_SETTING(32, 48, "\x11Speed\x15", &fan_speed, 0, 100, 10),
-    W_SETTING(128, 48, "\x11Heater\x15", &heater, -50, 50, 5),
+    W_SETTING(32, 48, "\x11Speed\x15", &fan_speed, 0, 100, 10, NULL),
+    W_SETTING(128, 48, "\x11Heater\x15", &heater, -50, 50, 5, NULL),
 };
 static const Surface slide2 = {slide2_widgets, 3, {0, 0, 255, 63}};
 
