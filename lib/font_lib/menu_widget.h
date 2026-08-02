@@ -17,6 +17,7 @@ typedef enum {
 } MenuItemType;
 
 typedef struct MenuItem {
+    const char *icon;
     const char *label;
     MenuItemType type;
     void *value;  // Pointer to the variable in RAM (or NULL for MENU_ACTION / MENU_SUBMENU)
@@ -46,6 +47,8 @@ typedef struct {
 typedef struct {
     const MenuItem *items;
     int count;
+    int row_height;
+    int icon_width;
     const font_header_t *font_icon;
     const font_header_t *font_label;
     const font_header_t *font_value;
@@ -62,14 +65,25 @@ typedef struct {
 
 void draw_menu_help(const Widget *w, w_state_t state, unsigned event_flags);
 
-#define W_MENU(                                                                                    \
-    _x0, _y0, _x1, _y1, _items, _count, _font_icon, _font_label, _font_value, _state_ptr)          \
+#define W_MENU(_x0,                                                                                \
+               _y0,                                                                                \
+               _x1,                                                                                \
+               _y1,                                                                                \
+               _items,                                                                             \
+               _count,                                                                             \
+               _row_height,                                                                        \
+               _icon_width,                                                                        \
+               _font_icon,                                                                         \
+               _font_label,                                                                        \
+               _font_value,                                                                        \
+               _state_ptr)                                                                         \
     &(Widget) {                                                                                    \
         .draw = draw_menu, .event = event_menu, .bb.left = (_x0), .bb.top = (_y0),                 \
         .bb.right = (_x1), .bb.bottom = (_y1), .selectable = true, .editable = true,               \
         .data = &(const MenuWidgetData) {                                                          \
-            .items = (_items), .count = (_count), .font_icon = (_font_icon),                       \
-            .font_label = (_font_label), .font_value = (_font_value), .state = (_state_ptr)        \
+            .items = (_items), .count = (_count), .row_height = _row_height,                       \
+            .icon_width = _icon_width, .font_icon = (_font_icon), .font_label = (_font_label),     \
+            .font_value = (_font_value), .state = (_state_ptr)                                     \
         }                                                                                          \
     }
 

@@ -2,6 +2,7 @@
 #include "font.h"
 #include "frame_buffer.h"
 #include "graphics.h"
+#include "widgets.h"
 #include <stdio.h>
 
 #define C_FOC 0x88  // intensity value of cursor rectangle
@@ -27,8 +28,7 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
 
     MenuLevel *active = &st->stack[st->depth];
 
-    int row_height = 16;
-    int n_visible_rows = (w->bb.bottom - w->bb.top) / row_height;
+    int n_visible_rows = (w->bb.bottom - w->bb.top) / d->row_height;
     if (n_visible_rows <= 0)
         n_visible_rows = 4;
 
@@ -54,12 +54,19 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
             break;
 
         const MenuItem *item = &active->items[idx];
-        int y_row_top = w->bb.top + i * row_height;
-        int y_center = y_row_top + row_height / 2;
+        int y_row_top = w->bb.top + i * d->row_height;
+        int y_center = y_row_top + d->row_height / 2;
+
+        // Draw Icon
+        if (item->icon != NULL) {
+            fnt_init_from_header(d->font_icon);
+            fnt_draw_text(
+                w->bb.left + d->icon_width / 2, y_center, item->icon, 64, H_MIDDLE | V_MIDDLE);
+        }
 
         // Draw label
         fnt_init_from_header(d->font_label);
-        fnt_draw_text(w->bb.left + 6, y_center, item->label, 64, H_LEFT | V_MIDDLE);
+        fnt_draw_text(w->bb.left + d->icon_width, y_center, item->label, 64, H_LEFT | V_MIDDLE);
 
         // Draw value
         bbox_t val_bb = {0, 0, 0, 0};
@@ -112,7 +119,7 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
                     bbox_t row_bb = {.left = w->bb.left + 2,
                                      .top = y_row_top + 1,
                                      .right = w->bb.right - 10,
-                                     .bottom = y_row_top + row_height - 1};
+                                     .bottom = y_row_top + d->row_height - 1};
                     draw_rectangle_rbb(row_bb, 3, C_FOC);
                 }
             }

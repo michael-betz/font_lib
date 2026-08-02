@@ -43,17 +43,17 @@ static void menu_action_cb(const MenuItem *item) { menu_action_called = true; }
 static const char *const menu_enum_labels[] = {"Off", "Low", "High"};
 
 static const MenuItem my_menu_items[] = {
-    {"Temp", MENU_INT, &menu_int_val, 0, 300, 5, " °C", NULL, NULL},
-    {"Heater", MENU_CHECKBOX, &menu_bool_val, 0, 0, 0, NULL, NULL, NULL},
-    {"Fan Mode", MENU_ENUM, &menu_enum_val, 0, 3, 1, menu_enum_labels, NULL, NULL},
-    {"Trigger Fan", MENU_ACTION, NULL, 0, 0, 0, NULL, menu_action_cb, NULL},
-    {"Extra 1", MENU_STRING, "Info", 0, 0, 0, NULL, NULL, NULL},
-    {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL, NULL}};
+    {NULL, "Temp", MENU_INT, &menu_int_val, 0, 300, 5, " °C", NULL, NULL},
+    {NULL, "Heater", MENU_CHECKBOX, &menu_bool_val, 0, 0, 0, NULL, NULL, NULL},
+    {NULL, "Fan Mode", MENU_ENUM, &menu_enum_val, 0, 3, 1, menu_enum_labels, NULL, NULL},
+    {NULL, "Trigger Fan", MENU_ACTION, NULL, 0, 0, 0, NULL, menu_action_cb, NULL},
+    {NULL, "Extra 1", MENU_STRING, "Info", 0, 0, 0, NULL, NULL, NULL},
+    {NULL, "Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL, NULL}};
 
 static MenuState mock_menu_state = {0};
 
 static const Widget *const mock_menu_slide_widgets[] = {
-    W_MENU(0, 0, 256, 64, my_menu_items, 6, NULL, NULL, NULL, &mock_menu_state)};
+    W_MENU(0, 0, 256, 64, my_menu_items, 6, 16, 0, NULL, NULL, NULL, &mock_menu_state)};
 static const Surface mock_menu_slide = {mock_menu_slide_widgets, 1, {0, 0, 255, 63}, NULL};
 
 // Nested submenu mock variables
@@ -61,15 +61,15 @@ static bool submenu_action_called = false;
 static void submenu_action_cb(const MenuItem *item) { submenu_action_called = true; }
 
 static const MenuItem my_submenu_items[] = {
-    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb, NULL}};
+    {NULL, "PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb, NULL}};
 
 static const MenuItem root_menu_items[] = {
-    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL, NULL}};
+    {NULL, "Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL, NULL}};
 
 static MenuState recursive_menu_state = {0};
 
 static const Widget *const mock_recursive_menu_widgets[] = {
-    W_MENU(0, 0, 256, 64, root_menu_items, 1, NULL, NULL, NULL, &recursive_menu_state)};
+    W_MENU(0, 0, 256, 64, root_menu_items, 1, 16, 0, NULL, NULL, NULL, &recursive_menu_state)};
 static const Surface mock_recursive_menu_slide = {
     mock_recursive_menu_widgets, 1, {0, 0, 255, 63}, NULL};
 

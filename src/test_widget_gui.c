@@ -2,6 +2,7 @@
 #include "fonts.h"
 #include "frame_buffer.h"
 #include "graphics.h"
+#include "menu_widget.h"
 #include "plot_widget.h"
 #include "print.h"
 #include "widgets.h"
@@ -159,37 +160,51 @@ static void prusa_autotune_cb(const MenuItem *item) {
 #define HLP5 "3D Printer model\nname and variant."
 #define HLP6 "Currently active\nfirmware version."
 #define HLP7 "Adjust live print\nparameters like\nnozzle or bed\ntemperatures."
-#define HLP8 "Configure hardware\nprofiles, cali-\nbration, and\nspeed modes."
-#define HLP9 "View printer model\nand active firmware\ninformation."
+#define HLP8 "Configure hard-\nware profiles,\ncalibration &\nspeed modes."
+#define HLP9 "View printer\nmodel and active\nfirmware\ninformation."
 
 // Submenu levels
 static const MenuItem tune_menu_items[] = {
-    {"Nozzle Temp", MENU_INT, &prusa_temp, 0, 300, 5, "°C", NULL, HLP0},
-    {"Bed Temp", MENU_INT, &prusa_bed, 0, 120, 5, "°C", NULL, HLP1},
-    {"Print Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL, HLP2},
+    {NULL, "Nozzle", MENU_INT, &prusa_temp, 0, 300, 5, "°C", NULL, HLP0},
+    {NULL, "Bed", MENU_INT, &prusa_bed, 0, 120, 5, "°C", NULL, HLP1},
+    {NULL, "Fan", MENU_CHECKBOX, &prusa_fan, 0, 0, 0, NULL, NULL, HLP2},
 };
 
 static const MenuItem settings_menu_items[] = {
-    {"Speed Mode", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL, HLP3},
-    {"Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb, HLP4},
+    {NULL, "Speed", MENU_ENUM, &prusa_speed_mode, 0, 3, 1, speed_modes, NULL, HLP3},
+    {NULL, "Autotune PID", MENU_ACTION, NULL, 0, 0, 0, NULL, prusa_autotune_cb, HLP4},
 };
 
 static const MenuItem info_menu_items[] = {
-    {"Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL, HLP5},
-    {"Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL, HLP6},
+    {NULL, "Model", MENU_STRING, "Prusa MK4", 0, 0, 0, NULL, NULL, HLP5},
+    {NULL, "Firmware", MENU_STRING, "v6.0.4", 0, 0, 0, NULL, NULL, HLP6},
 };
 
 // Root level
 static const MenuItem prusa_menu_items[] = {
-    {"Tune", MENU_SUBMENU, (void *)tune_menu_items, 3, 0, 0, NULL, NULL, HLP7},
-    {"Settings", MENU_SUBMENU, (void *)settings_menu_items, 2, 0, 0, NULL, NULL, HLP8},
-    {"Info", MENU_SUBMENU, (void *)info_menu_items, 2, 0, 0, NULL, NULL, HLP9},
+    {"", "Tune", MENU_SUBMENU, (void *)tune_menu_items, 3, 0, 0, NULL, NULL, HLP7},
+    {"\uF013", "Settings", MENU_SUBMENU, (void *)settings_menu_items, 2, 0, 0, NULL, NULL, HLP8},
+    {"", "Info", MENU_SUBMENU, (void *)info_menu_items, 2, 0, 0, NULL, NULL, HLP9},
+    {NULL, "Test 1", MENU_STRING, "Bla", 0, 0, 0, NULL, NULL, NULL},
+    {NULL, "Test 2", MENU_STRING, "Blu", 0, 0, 0, NULL, NULL, NULL},
+    {NULL, "Test 3", MENU_STRING, "Blbb", 0, 0, 0, NULL, NULL, NULL},
 };
 
 static MenuState prusa_menu_state = {0};
 
 static const Widget *const slide5_widgets[] = {
-    W_MENU(10, 0, 145, 64, prusa_menu_items, 3, NULL, &f_fixed, &f_fixed_b, &prusa_menu_state),
+    W_MENU(10,
+           0,
+           145,
+           64,
+           prusa_menu_items,
+           6,
+           16,
+           20,
+           &f_font_awesome_7_free,
+           &f_fixed,
+           &f_fixed_b,
+           &prusa_menu_state),
     W_MENU_HELP(145, 4, 250, 64, &f_monogram, &prusa_menu_state)};
 static const Surface slide5 = {slide5_widgets, 2, {0, 0, 255, 63}};
 
