@@ -6,9 +6,6 @@
 #include <stddef.h>
 #include <stdio.h>
 
-// GUI State Machine
-typedef enum { MODE_SLIDE, MODE_FOCUS, MODE_EDIT } gui_mode_t;
-
 // pointer to a ROM array of ROM Screen pointers
 static const Surface *const *slides;
 static uint8_t slide_count = 0;
@@ -33,6 +30,12 @@ void gui_init(const Surface *const *screens, unsigned num_screens) {
     cur_slide = 0;
     mode = MODE_SLIDE;
     overlay_depth = 0;
+}
+
+static void *active_context = NULL;
+
+void *gui_get_context(void) {
+    return active_context;
 }
 
 void gui_push_overlay(const Surface *overlay, void *context) {
@@ -61,6 +64,10 @@ void gui_pop_overlay(void) {
 }
 
 bool gui_is_overlay_active(void) { return overlay_depth > 0; }
+
+uint8_t gui_get_cur_slide(void) { return cur_slide; }
+uint8_t gui_get_cur_focus(void) { return cur_focus; }
+gui_mode_t gui_get_mode(void) { return mode; }
 
 // Helper to find the next interactive widget on a screen
 static void step_focus_screen(const Surface *s, uint8_t *focus, int dir) {
@@ -91,19 +98,24 @@ void gui_draw(void) {
     // Resolve active screen and active focus level
     const Surface *s;
     uint8_t *focus_ptr;
-    void *context = NULL;
     if (overlay_depth > 0) {
         s = overlay_stack[overlay_depth - 1].surf;
         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
-        context = overlay_stack[overlay_depth - 1].context;
+        active_context = overlay_stack[overlay_depth - 1].context;
     } else {
         s = slides[cur_slide];
         focus_ptr = &cur_focus;
+        active_context = NULL;
     }
     const Widget *w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
 
+    bool consumed = false;
+    if (mode == MODE_EDIT && w && w->event) {
+        consumed = w->event(w, ev);
+    }
+
     // Handle BACK button globally
-    if (ev & (EV_BACK_S | EV_ENC_L)) {
+    if (!consumed && (ev & (EV_BACK_S | EV_ENC_L))) {
         if (mode == MODE_EDIT) {
             mode = MODE_FOCUS;
             printf("MODE_FOCUS\n");
@@ -157,20 +169,19 @@ void gui_draw(void) {
                 mode = MODE_EDIT;
                 printf("MODE_EDIT\n");
             } else {
-                w->event(w, ev, context);
+                w->event(w, ev);
             }
         }
         break;
 
     case MODE_EDIT:
-        // Push confirms edit and returns to focus or slide mode.
-        if (ev & EV_ENC_S) {
-            mode = MODE_FOCUS;
-            printf("MODE_FOCUS\n");
+        if (!consumed) {
+            // Push confirms edit and returns to focus or slide mode.
+            if (ev & EV_ENC_S) {
+                mode = MODE_FOCUS;
+                printf("MODE_FOCUS\n");
+            }
         }
-        // Otherwise, route events to the widget.
-        else if (w && w->event)
-            w->event(w, ev, context);
         break;
     }
 
@@ -184,6 +195,7 @@ void gui_draw(void) {
     // 1. Draw widgets on the base screen
     const Surface *base_s = slides[cur_slide];
     set_draw_bb(base_s->bb);
+    active_context = NULL;
 
     for (uint8_t i = 0; i < base_s->count; i++) {
         const Widget *base_w = base_s->widgets[i];
@@ -194,12 +206,13 @@ void gui_draw(void) {
         if (overlay_depth == 0 && mode != MODE_SLIDE && i == cur_focus) {
             state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
         }
-        base_w->draw(base_w, state, ev, NULL);
+        base_w->draw(base_w, state, ev);
     }
 
     // 2. Draw each active overlay from bottom to top of the stack
     for (uint8_t d = 0; d < overlay_depth; d++) {
         const Surface *surf = overlay_stack[d].surf;
+        active_context = overlay_stack[d].context;
 
         // Reset offset to do background masking of the popup using absolute coordinates
         reset_draw_bb();
@@ -223,8 +236,7 @@ void gui_draw(void) {
             }
             ov_w->draw(ov_w,
                        state,
-                       ev | 0x80000000,  // Add dummy event to force draw
-                       overlay_stack[d].context);
+                       ev | 0x80000000);  // Add dummy event to force draw
         }
     }
 

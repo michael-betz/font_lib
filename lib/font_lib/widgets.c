@@ -23,7 +23,7 @@ void overlay_decoration(const Surface *surf) {
     draw_rectangle_rbb(surf->bb, 4, 0x20);
 }
 
-void draw_label(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_label(const Widget *w, w_state_t state, unsigned event_flags) {
     char buffer[32] = {0};
     const LblData *d = (const LblData *)w->data;
 
@@ -74,7 +74,7 @@ void draw_label(const Widget *w, w_state_t state, unsigned event_flags, void *co
     fnt_draw_text(txt_x, txt_y, txt, sizeof(buffer), d->align);
 }
 
-void draw_button(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_button(const Widget *w, w_state_t state, unsigned event_flags) {
     const LblData *d = (const LblData *)w->data;
 
     // only redraw buttons on events
@@ -114,7 +114,7 @@ void draw_button(const Widget *w, w_state_t state, unsigned event_flags, void *c
         fill_rectangle_bb(bb_add_spacing(bb, 1), 0xFF);
     }
 }
-void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags) {
     const CheckBoxData *d = (const CheckBoxData *)w->data;
 
     // only redraw the check-box on events
@@ -143,13 +143,16 @@ void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags, void
         draw_rectangle_rbb(bb_add_spacing(bb, 4), 4, C_FOC);
 }
 
-void event_check_box(const Widget *w, uint32_t ev, void *context) {
+bool event_check_box(const Widget *w, uint32_t ev) {
     const CheckBoxData *d = (const CheckBoxData *)w->data;
-    if (ev & EV_ENC_S)
+    if (ev & EV_ENC_S) {
         *d->is_enabled = !(*d->is_enabled);
+        return true;
+    }
+    return false;
 }
 
-void draw_setting(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     const SettingData *d = (const SettingData *)w->data;
 
     // only redraw the setting chooser on events
@@ -170,7 +173,7 @@ void draw_setting(const Widget *w, w_state_t state, unsigned event_flags, void *
     }
 }
 
-void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     const SettingData *d = (const SettingData *)w->data;
 
     // only redraw the setting chooser on events
@@ -198,22 +201,28 @@ void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags, v
     set_draw_mode(DRAW_ADD);
 }
 
-void event_setting(const Widget *w, uint32_t ev, void *context) {
+bool event_setting(const Widget *w, uint32_t ev) {
     const SettingData *d = (const SettingData *)w->data;
+    bool handled = false;
     // Increment / decrement value by step
-    if (ev & EV_ROT_CW)
+    if (ev & EV_ROT_CW) {
         *d->value += d->step;
-    if (ev & EV_ROT_CCW)
+        handled = true;
+    }
+    if (ev & EV_ROT_CCW) {
         *d->value -= d->step;
+        handled = true;
+    }
 
     // Clamp values
     if (*d->value > d->max)
         *d->value = d->max;
     if (*d->value < d->min)
         *d->value = d->min;
+    return handled;
 }
 
-void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags) {
     const VScrollData *d = (const VScrollData *)w->data;
     const int width = 4;
 
@@ -244,26 +253,32 @@ void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags, void 
                    state == W_EDITING ? 0xF0 : 0x40);
 }
 
-void event_v_scroll(const Widget *w, uint32_t ev, void *context) {
+bool event_v_scroll(const Widget *w, uint32_t ev) {
     const VScrollData *d = (const VScrollData *)w->data;
+    bool handled = false;
 
     // Increment / decrement value by step
-    if (ev & EV_ROT_CW)
+    if (ev & EV_ROT_CW) {
         *d->position += 1;
-    if (ev & EV_ROT_CCW)
+        handled = true;
+    }
+    if (ev & EV_ROT_CCW) {
         *d->position -= 1;
+        handled = true;
+    }
 
     // Clamp values
     if (*d->position > d->max_position)
         *d->position = d->max_position;
     if (*d->position < d->min_position)
         *d->position = d->min_position;
+    return handled;
 }
 
 // -----------------------------
 //  Non interactive widgets
 // -----------------------------
-void draw_grid_view(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_grid_view(const Widget *w, w_state_t state, unsigned event_flags) {
     const GridViewData *d = (const GridViewData *)w->data;
 
     int scroll_offset = 0;

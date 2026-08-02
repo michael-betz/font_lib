@@ -21,10 +21,12 @@ static bool trace_active[MAX_TRACES] = {true, true, true, true, true, true};
 
 PlotState default_state = {0};
 
-static void open_trace_select_cb(const Widget *w, uint32_t ev, void *context) {
+static bool open_trace_select_cb(const Widget *w, uint32_t ev) {
     if (ev & EV_ENC_S) {
         gui_push_overlay(&trace_select_overlay, NULL);
+        return true;
     }
+    return false;
 }
 
 static const Widget *const trace_widgets[] = {
@@ -55,11 +57,13 @@ static const Surface plot_menu_overlay = {.widgets = menu_widgets,
                                           .bb = {230, 0, 255, 63},
                                           .draw_decoration = overlay_decoration};
 
-void event_plot(const Widget *w, uint32_t ev, void *context) {
+bool event_plot(const Widget *w, uint32_t ev) {
     printf("event_plot(%x)\n", ev);
     if (ev & EV_ENC_S) {
         gui_push_overlay(&plot_menu_overlay, NULL);
+        return true;
     }
+    return false;
 }
 
 static void autoscale(const PlotData *d, unsigned rp, unsigned n_valid) {
@@ -95,7 +99,7 @@ static void autoscale(const PlotData *d, unsigned rp, unsigned n_valid) {
     y_offset = min_value;
 }
 
-void draw_plot(const Widget *w, w_state_t state, unsigned event_flags, void *context) {
+void draw_plot(const Widget *w, w_state_t state, unsigned event_flags) {
     const PlotData *d = (const PlotData *)w->data;
     // PlotState *ps = d->state;
     // if (ps == NULL)

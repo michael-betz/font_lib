@@ -41,13 +41,16 @@ typedef enum {
     W_EDITING      // Actively being manipulated
 } w_state_t;
 
+// GUI State Machine
+typedef enum { MODE_SLIDE, MODE_FOCUS, MODE_EDIT } gui_mode_t;
+
 // Forward declaration needed for the const function pointers
 struct Widget;
 struct Surface;
 
 typedef struct Widget {
-    void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags, void *context);
-    void (*event)(const struct Widget *w, uint32_t ev, void *context);  // NULL if not interactive
+    void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
+    bool (*event)(const struct Widget *w, uint32_t ev);  // NULL if not interactive, returns true if consumed
     bbox_t bb;         // the bounding box of the widget, erased on redraw
     bool selectable;   // Set to false for labels without interaction
     bool editable;     // Set to false for buttons / check-boxes with direct action
@@ -83,7 +86,13 @@ void gui_pop_overlay(void);
 
 bool gui_is_overlay_active(void);
 
+void *gui_get_context(void);
+
 // External interface. This needs to be implemented somewhere else...
 // returns the instantaneous state of the encoder and back button (in the 2 LSBs)
 // the other bits are used to indicate events. See the EV_ flags above.
 unsigned get_event_flags(void);
+
+uint8_t gui_get_cur_slide(void);
+uint8_t gui_get_cur_focus(void);
+gui_mode_t gui_get_mode(void);

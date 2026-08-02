@@ -50,9 +50,12 @@ unsigned get_event_flags(void) {
 // Example sensor callback
 static void get_temp_cb(char *buf) { sprintf(buf, "\x10Temp: %d °C", frame % 150); }
 
-static void button_cb(const Widget *w, uint32_t ev, void *context) {
-    if (ev & EV_ENC_S)
+static bool button_cb(const Widget *w, uint32_t ev) {
+    if (ev & EV_ENC_S) {
         printf("BUTTON event!!!\n");
+        return true;
+    }
+    return false;
 }
 
 static bool state = false;
@@ -136,7 +139,148 @@ static const Widget *const slide4_widgets[] = {
 };
 static const Surface slide4 = {slide4_widgets, 1, {0, 0, 255, 63}};
 
-static const Surface *my_slides[] = {&slide1, &slide2, &slide3, &slide4};
+// --------------------------
+//  Fifth slide: Prusa Menu (Hierarchical / Recursive)
+// --------------------------
+static int prusa_temp = 215;
+static int prusa_bed = 60;
+static bool prusa_fan = false;
+static int prusa_speed_mode = 1;
+static const char *const speed_modes[] = {"Silent", "Normal", "Fast"};
+static void prusa_autotune_cb(const MenuItem *item) {
+    printf("Prusa action: Autotuning started!\n");
+}
+
+// Submenu levels
+static const MenuItem tune_menu_items[] = {
+    {
+        "\020Nozzle Temp",
+        MENU_INT_UNIT,
+        &prusa_temp,
+        0,
+        300,
+        5,
+        "°C",
+        NULL,
+        "\023Set target temp.\nfor extruder.\nRec: 215 °C",
+    },
+    {
+        "\020Bed Temp",
+        MENU_INT_UNIT,
+        &prusa_bed,
+        0,
+        120,
+        5,
+        "°C",
+        NULL,
+        "\023Set target temp.\nfor heatbed.\nRec: 60 °C",
+    },
+    {
+        "\020Print Fan",
+        MENU_CHECKBOX,
+        &prusa_fan,
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Toggle print\ncooling fan\nON or OFF.",
+    },
+};
+
+static const MenuItem settings_menu_items[] = {
+    {
+        "\020Speed Mode",
+        MENU_ENUM,
+        &prusa_speed_mode,
+        0,
+        3,
+        1,
+        speed_modes,
+        NULL,
+        "\023Set printing speed\nand noise profile.",
+    },
+    {
+        "\020Autotune PID",
+        MENU_ACTION,
+        NULL,
+        0,
+        0,
+        0,
+        NULL,
+        prusa_autotune_cb,
+        "\023Run nozzle PID\ncalibration to\nsteady temp-\nerature control.",
+    },
+};
+
+static const MenuItem info_menu_items[] = {
+    {
+        "\020Model",
+        MENU_STRING,
+        "Prusa MK4",
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\0233D Printer model\nname and variant.",
+    },
+    {
+        "\020Firmware",
+        MENU_STRING,
+        "v6.0.4",
+        0,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Currently active\nfirmware version.",
+    },
+};
+
+// Root level
+static const MenuItem prusa_menu_items[] = {
+    {"\020Tune",
+     MENU_SUBMENU,
+     (void *)tune_menu_items,
+     3,
+     0,
+     0,
+     NULL,
+     NULL,
+     "\023Adjust live print\nparameters like\nnozzle or bed\ntemperatures."},
+    {
+        "\020Settings",
+        MENU_SUBMENU,
+        (void *)settings_menu_items,
+        2,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023Configure hardware\nprofiles, cali-\nbration, and\nspeed modes.",
+    },
+    {
+        "\020Info",
+        MENU_SUBMENU,
+        (void *)info_menu_items,
+        2,
+        0,
+        0,
+        NULL,
+        NULL,
+        "\023View printer model\nand active firmware\ninformation.",
+    },
+};
+
+static MenuState prusa_menu_state = {0};
+
+static const Widget *const slide5_widgets[] = {
+    W_MENU(10, 0, 145, 64, prusa_menu_items, 3, 1, &prusa_menu_state),
+    W_MENU_HELP(145, 4, 250, 64, &prusa_menu_state)};
+static const Surface slide5 = {slide5_widgets, 2, {0, 0, 255, 63}};
+
+static const Surface *my_slides[] = {&slide1, &slide2, &slide3, &slide4, &slide5};
 
 void test_widget_gui(void) {
     if (frame == 0) {
@@ -152,7 +296,7 @@ void test_widget_gui(void) {
             &f_vollkorn,  // 6
         };
         fnt_set_table(fnt_table, 7);
-        gui_init(my_slides, 4);
+        gui_init(my_slides, 5);
     }
     set_draw_mode(DRAW_SET);
     gui_draw();
