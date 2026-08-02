@@ -1,9 +1,9 @@
-#include <unity.h>
+#include "../../src/fixed.c"
+#include "font.h"
+#include "menu_widget.h"
 #include "widget_gui.h"
 #include "widgets.h"
-#include "menu_widget.h"
-#include "font.h"
-#include "../../src/fixed.c"
+#include <unity.h>
 
 static unsigned mock_event_flags = 0;
 
@@ -21,15 +21,13 @@ static int mock_setting_val = 50;
 static const Widget *const mock_slide1_widgets[] = {
     W_LABEL(10, 10, -1, -1, "Label 1", NULL, H_LEFT | V_TOP),
     W_CHECK_BOX(10, 25, "CB 1", &mock_checkbox_val),
-    W_SETTING(10, 40, "Setting 1", &mock_setting_val, 0, 100, 5, NULL)
-};
+    W_SETTING(10, 40, "Setting 1", &mock_setting_val, 0, 100, 5, NULL)};
 static const Surface mock_slide1 = {mock_slide1_widgets, 3, {0, 0, 255, 63}, NULL};
 
 // Slide 2: Exactly one selectable and editable widget (shortcut)
 static const Widget *const mock_slide2_widgets[] = {
     W_LABEL(10, 10, -1, -1, "Label 2", NULL, H_LEFT | V_TOP),
-    W_SETTING(10, 40, "Setting 2", &mock_setting_val, 0, 100, 5, NULL)
-};
+    W_SETTING(10, 40, "Setting 2", &mock_setting_val, 0, 100, 5, NULL)};
 static const Surface mock_slide2 = {mock_slide2_widgets, 2, {0, 0, 255, 63}, NULL};
 
 static const Surface *const mock_screens[] = {&mock_slide1, &mock_slide2};
@@ -40,48 +38,40 @@ static int menu_enum_val = 0;
 static bool menu_bool_val = false;
 static bool menu_action_called = false;
 
-static void menu_action_cb(const MenuItem *item) {
-    menu_action_called = true;
-}
+static void menu_action_cb(const MenuItem *item) { menu_action_called = true; }
 
 static const char *const menu_enum_labels[] = {"Off", "Low", "High"};
 
 static const MenuItem my_menu_items[] = {
-    {"Temp", MENU_INT_UNIT, &menu_int_val, 0, 300, 5, " °C", NULL, NULL},
+    {"Temp", MENU_INT, &menu_int_val, 0, 300, 5, " °C", NULL, NULL},
     {"Heater", MENU_CHECKBOX, &menu_bool_val, 0, 0, 0, NULL, NULL, NULL},
     {"Fan Mode", MENU_ENUM, &menu_enum_val, 0, 3, 1, menu_enum_labels, NULL, NULL},
     {"Trigger Fan", MENU_ACTION, NULL, 0, 0, 0, NULL, menu_action_cb, NULL},
     {"Extra 1", MENU_STRING, "Info", 0, 0, 0, NULL, NULL, NULL},
-    {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL, NULL}
-};
+    {"Extra 2", MENU_STRING, "Info 2", 0, 0, 0, NULL, NULL, NULL}};
 
 static MenuState mock_menu_state = {0};
 
 static const Widget *const mock_menu_slide_widgets[] = {
-    W_MENU(0, 0, 256, 64, my_menu_items, 6, 1, &mock_menu_state)
-};
+    W_MENU(0, 0, 256, 64, my_menu_items, 6, NULL, NULL, NULL, &mock_menu_state)};
 static const Surface mock_menu_slide = {mock_menu_slide_widgets, 1, {0, 0, 255, 63}, NULL};
 
 // Nested submenu mock variables
 static bool submenu_action_called = false;
-static void submenu_action_cb(const MenuItem *item) {
-    submenu_action_called = true;
-}
+static void submenu_action_cb(const MenuItem *item) { submenu_action_called = true; }
 
 static const MenuItem my_submenu_items[] = {
-    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb, NULL}
-};
+    {"PID Tune", MENU_ACTION, NULL, 0, 0, 0, NULL, submenu_action_cb, NULL}};
 
 static const MenuItem root_menu_items[] = {
-    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL, NULL}
-};
+    {"Settings", MENU_SUBMENU, (void *)my_submenu_items, 1, 0, 0, NULL, NULL, NULL}};
 
 static MenuState recursive_menu_state = {0};
 
 static const Widget *const mock_recursive_menu_widgets[] = {
-    W_MENU(0, 0, 256, 64, root_menu_items, 1, 1, &recursive_menu_state)
-};
-static const Surface mock_recursive_menu_slide = {mock_recursive_menu_widgets, 1, {0, 0, 255, 63}, NULL};
+    W_MENU(0, 0, 256, 64, root_menu_items, 1, NULL, NULL, NULL, &recursive_menu_state)};
+static const Surface mock_recursive_menu_slide = {
+    mock_recursive_menu_widgets, 1, {0, 0, 255, 63}, NULL};
 
 // Mock structures for overlay tests
 typedef struct {
@@ -100,15 +90,10 @@ static bool overlay_btn_cb(const Widget *w, uint32_t ev) {
 
 static const Widget *const overlay_widgets[] = {
     W_LABEL(10, 10, -1, -1, "Popup title", NULL, H_LEFT | V_TOP),
-    W_BUTTON(10, 30, 60, 45, "OK", overlay_btn_cb)
-};
+    W_BUTTON(10, 30, 60, 45, "OK", overlay_btn_cb)};
 
 static const Surface mock_overlay_surf = {
-    .widgets = overlay_widgets,
-    .count = 2,
-    .bb = {20, 10, 230, 50},
-    .draw_decoration = NULL
-};
+    .widgets = overlay_widgets, .count = 2, .bb = {20, 10, 230, 50}, .draw_decoration = NULL};
 
 void setUp(void) {
     fnt_init_from_header(&f_fixed);
@@ -143,8 +128,7 @@ void setUp(void) {
     recursive_menu_state.is_editing_item = false;
 }
 
-void tearDown(void) {
-}
+void tearDown(void) {}
 
 void test_initial_state(void) {
     gui_init(mock_screens, 2);
@@ -188,7 +172,7 @@ void test_shortcut_widget(void) {
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
-    TEST_ASSERT_EQUAL(1, gui_get_cur_focus()); // The setting widget is index 1
+    TEST_ASSERT_EQUAL(1, gui_get_cur_focus());  // The setting widget is index 1
 
     // Spin encoder CW (changes setting value)
     int old_val = mock_setting_val;
@@ -213,7 +197,7 @@ void test_non_shortcut_widget(void) {
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
-    TEST_ASSERT_EQUAL(1, gui_get_cur_focus()); // CB at index 1 is the first selectable
+    TEST_ASSERT_EQUAL(1, gui_get_cur_focus());  // CB at index 1 is the first selectable
 
     // Click encoder to toggle CB
     mock_checkbox_val = false;
@@ -250,7 +234,7 @@ void test_non_shortcut_widget(void) {
 void test_menu_navigation_and_scrolling(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
-    
+
     // Initial state: menu is the only widget (shortcut). So entering edit directly.
     mock_event_flags = EV_ENC_S;
     gui_draw();
@@ -267,40 +251,40 @@ void test_menu_navigation_and_scrolling(void) {
 
     // Navigate to 4th item (selected_idx = 3)
     mock_event_flags = EV_ROT_CW;
-    gui_draw(); // item 2
+    gui_draw();  // item 2
     mock_event_flags = EV_ROT_CW;
-    gui_draw(); // item 3
+    gui_draw();  // item 3
     TEST_ASSERT_EQUAL(3, mock_menu_state.stack[0].selected_index);
     TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset);
 
     // Navigate to 5th item (selected_idx = 4). Since screen only fits 4 rows,
     // scroll offset must scroll down by 1!
     mock_event_flags = EV_ROT_CW;
-    gui_draw(); // item 4
+    gui_draw();  // item 4
     TEST_ASSERT_EQUAL(4, mock_menu_state.stack[0].selected_index);
     TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].scroll_offset);
 
     // Navigate back CCW
     mock_event_flags = EV_ROT_CCW;
-    gui_draw(); // item 3
+    gui_draw();  // item 3
     TEST_ASSERT_EQUAL(3, mock_menu_state.stack[0].selected_index);
     TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].scroll_offset);
 
     // CCW again to item 0
     mock_event_flags = EV_ROT_CCW;
-    gui_draw(); // item 2
+    gui_draw();  // item 2
     mock_event_flags = EV_ROT_CCW;
-    gui_draw(); // item 1
+    gui_draw();  // item 1
     mock_event_flags = EV_ROT_CCW;
-    gui_draw(); // item 0
+    gui_draw();  // item 0
     TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].selected_index);
-    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset); // scrolled back up
+    TEST_ASSERT_EQUAL(0, mock_menu_state.stack[0].scroll_offset);  // scrolled back up
 }
 
 void test_menu_checkbox_toggle(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
-    
+
     // Enter menu (shortcut edit mode)
     mock_event_flags = EV_ENC_S;
     gui_draw();
@@ -310,13 +294,14 @@ void test_menu_checkbox_toggle(void) {
     mock_event_flags = EV_ROT_CW;
     gui_draw();
     TEST_ASSERT_EQUAL(1, mock_menu_state.stack[0].selected_index);
-    
+
     // Click encoder on checkbox to toggle
     menu_bool_val = false;
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(true, menu_bool_val);
-    TEST_ASSERT_EQUAL(false, mock_menu_state.is_editing_item); // check box does not enter editing state!
+    TEST_ASSERT_EQUAL(false,
+                      mock_menu_state.is_editing_item);  // check box does not enter editing state!
 
     // Click again to toggle off
     mock_event_flags = EV_ENC_S;
@@ -328,7 +313,7 @@ void test_menu_checkbox_toggle(void) {
 void test_menu_action_trigger(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
-    
+
     // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
@@ -354,12 +339,12 @@ void test_menu_action_trigger(void) {
 void test_menu_integer_editing(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
-    
+
     // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
-    
+
     // Temp is index 0. Click encoder to enter sub-edit mode
     menu_int_val = 200;
     mock_event_flags = EV_ENC_S;
@@ -392,7 +377,7 @@ void test_menu_integer_editing(void) {
 void test_menu_enum_editing(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
-    
+
     // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
@@ -447,7 +432,7 @@ void test_recursive_submenus(void) {
     // Click "Settings" (index 0) to enter the submenu
     mock_event_flags = EV_ENC_S;
     gui_draw();
-    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth); // depth increases to 1!
+    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth);  // depth increases to 1!
     TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[1].selected_index);
     TEST_ASSERT_EQUAL(my_submenu_items, recursive_menu_state.stack[1].items);
     TEST_ASSERT_EQUAL(1, recursive_menu_state.stack[1].count);
@@ -457,14 +442,15 @@ void test_recursive_submenus(void) {
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(true, submenu_action_called);
-    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth); // depth still 1
+    TEST_ASSERT_EQUAL(1, recursive_menu_state.depth);  // depth still 1
 
     // Press Back to return to root Settings
     mock_event_flags = EV_BACK_S;
     gui_draw();
-    TEST_ASSERT_EQUAL(0, recursive_menu_state.depth); // depth back to 0
-    TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[0].selected_index); // parent selection preserved
-    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode()); // still in EDIT mode inside the menu
+    TEST_ASSERT_EQUAL(0, recursive_menu_state.depth);  // depth back to 0
+    TEST_ASSERT_EQUAL(0,
+                      recursive_menu_state.stack[0].selected_index);  // parent selection preserved
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());  // still in EDIT mode inside the menu
 
     // Press Back again to exit the entire Menu widget (reverts to SLIDE mode since shortcut slide)
     mock_event_flags = EV_BACK_S;
@@ -475,44 +461,44 @@ void test_recursive_submenus(void) {
 void test_overlay_stack_and_context(void) {
     const Surface *const screens[] = {&mock_slide1};
     gui_init(screens, 1);
-    
+
     // Initial state: no overlays, context is NULL
     TEST_ASSERT_EQUAL(false, gui_is_overlay_active());
     TEST_ASSERT_NULL(gui_get_context());
-    
+
     // Push an overlay with a custom context
     MockPopupContext my_context = {42, "Confirm delete"};
     gui_push_overlay(&mock_overlay_surf, &my_context);
-    
+
     TEST_ASSERT_EQUAL(true, gui_is_overlay_active());
-    
+
     // Enter focus mode so that widgets on the overlay can be navigated/edited
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
-    
+
     // Verify context retrieval
     TEST_ASSERT_EQUAL(&my_context, gui_get_context());
     MockPopupContext *retrieved = (MockPopupContext *)gui_get_context();
     TEST_ASSERT_EQUAL(42, retrieved->value);
     TEST_ASSERT_EQUAL_STRING("Confirm delete", retrieved->title);
-    
+
     // Verify focus is at OK button (index 1 of mock_overlay_surf)
     TEST_ASSERT_EQUAL(1, overlay_widgets[1]->bb.top == 30 ? 1 : 0);
-    
+
     // Trigger button inside the overlay
     overlay_action_triggered = false;
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(true, overlay_action_triggered);
-    
+
     // Press back to close the overlay automatically
     mock_event_flags = EV_BACK_S;
     gui_draw();
-    
+
     // Verify overlay is closed and context is back to NULL
     TEST_ASSERT_EQUAL(false, gui_is_overlay_active());
-    gui_draw(); // trigger redraw to reset active_context
+    gui_draw();  // trigger redraw to reset active_context
     TEST_ASSERT_NULL(gui_get_context());
 }
 

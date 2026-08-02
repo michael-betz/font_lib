@@ -1,4 +1,5 @@
 #include "menu_widget.h"
+#include "font.h"
 #include "frame_buffer.h"
 #include "graphics.h"
 #include <stdio.h>
@@ -57,22 +58,17 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
         int y_center = y_row_top + row_height / 2;
 
         // Draw label
+        fnt_init_from_header(d->font_label);
         fnt_draw_text(w->bb.left + 6, y_center, item->label, 64, H_LEFT | V_MIDDLE);
 
         // Draw value
         bbox_t val_bb = {0, 0, 0, 0};
         char val_buf[32] = {0};
-        val_buf[0] = 0x10 + d->value_font_idx;
+        fnt_init_from_header(d->font_value);
 
         if (item->type == MENU_INT) {
-            snprintf(val_buf + 1, sizeof(val_buf) - 1, "%d", *(int *)item->value);
-            val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
-        } else if (item->type == MENU_INT_UNIT) {
-            snprintf(val_buf + 1,
-                     sizeof(val_buf) - 1,
-                     "%d %s",
-                     *(int *)item->value,
-                     (const char *)item->unit);
+            snprintf(
+                val_buf, sizeof(val_buf), "%d %s", *(int *)item->value, (const char *)item->unit);
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
         } else if (item->type == MENU_CHECKBOX) {
             // Draw checkbox
@@ -88,15 +84,15 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
             val_bb.top = cb_y;
             val_bb.bottom = cb_y + cb_size;
         } else if (item->type == MENU_STRING) {
-            snprintf(val_buf + 1, sizeof(val_buf) - 1, "%s", (const char *)item->value);
+            snprintf(val_buf, sizeof(val_buf), "%s", (const char *)item->value);
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
         } else if (item->type == MENU_ENUM) {
             const char *const *labels = (const char *const *)item->unit;
             int val = *(int *)item->value;
-            snprintf(val_buf + 1, sizeof(val_buf) - 1, "%s", labels[val]);
+            snprintf(val_buf, sizeof(val_buf), "%s", labels[val]);
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
         } else if (item->type == MENU_SUBMENU) {
-            snprintf(val_buf + 1, sizeof(val_buf) - 1, ">");
+            snprintf(val_buf, sizeof(val_buf), ">");
             val_bb = fnt_draw_text(w->bb.right - 14, y_center, val_buf, 32, H_RIGHT | V_MIDDLE);
         }
 
@@ -113,12 +109,10 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
                     set_draw_mode(DRAW_SET);
                 } else {
                     // Draw selection box around the entire row
-                    bbox_t row_bb = {
-                        .left = w->bb.left + 2,
-                        .top = y_row_top + 1,
-                        .right = w->bb.right - 10,
-                        .bottom = y_row_top + row_height - 1
-                    };
+                    bbox_t row_bb = {.left = w->bb.left + 2,
+                                     .top = y_row_top + 1,
+                                     .right = w->bb.right - 10,
+                                     .bottom = y_row_top + row_height - 1};
                     draw_rectangle_rbb(row_bb, 3, C_FOC);
                 }
             }
@@ -165,7 +159,7 @@ bool event_menu(const Widget *w, uint32_t ev) {
 
         // Handle edit values
         if (ev & (EV_ROT_CW | EV_ROT_CCW)) {
-            if (item->type == MENU_INT || item->type == MENU_INT_UNIT) {
+            if (item->type == MENU_INT) {
                 int *val = (int *)item->value;
                 if (ev & EV_ROT_CW) {
                     *val += item->step;
@@ -223,8 +217,7 @@ bool event_menu(const Widget *w, uint32_t ev) {
                     next->selected_index = 0;
                     next->scroll_offset = 0;
                 }
-            } else if (item->type == MENU_INT || item->type == MENU_INT_UNIT ||
-                       item->type == MENU_ENUM) {
+            } else if (item->type == MENU_INT || item->type == MENU_ENUM) {
                 st->is_editing_item = true;
             }
             return true;  // consumed
@@ -272,8 +265,9 @@ void draw_menu_help(const Widget *w, w_state_t state, unsigned event_flags) {
     set_draw_mode(DRAW_SET);
 
     if (item->help_text != NULL) {
-        // Draw help text starting a few pixels down for a neat layout.
-        // multi-line text is natively supported by our \n parsing in fnt_draw_text.
+        fnt_init_from_header(d->font_help);
+
+        // Multi-line text is natively supported by our \n parsing in fnt_draw_text.
         fnt_draw_text(w->bb.right, w->bb.top, item->help_text, 128, H_RIGHT | V_TOP);
     }
 }
