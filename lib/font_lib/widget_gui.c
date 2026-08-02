@@ -83,6 +83,24 @@ static void step_focus_screen(const Surface *s, uint8_t *focus, int dir) {
     printf("step_focus: no selectable widget found\n");
 }
 
+// Returns the index of the widget if it is the ONLY selectable widget on the screen
+// AND it is editable. Otherwise, returns -1.
+static int get_shortcut_widget(const Surface *s) {
+    int selectable_count = 0;
+    int target_idx = -1;
+    for (int i = 0; i < s->count; i++) {
+        if (s->widgets[i]->selectable) {
+            selectable_count++;
+            target_idx = i;
+        }
+    }
+
+    if (selectable_count == 1 && s->widgets[target_idx]->editable) {
+        return target_idx;
+    }
+    return -1;
+}
+
 void gui_draw(void) {
     static unsigned frame = 0;
 
@@ -117,9 +135,13 @@ void gui_draw(void) {
     // Handle BACK button globally
     if (!consumed && (ev & (EV_BACK_S | EV_ENC_L))) {
         if (mode == MODE_EDIT) {
-            mode = MODE_FOCUS;
-            printf("MODE_FOCUS\n");
-
+            if (get_shortcut_widget(s) >= 0) {
+                mode = MODE_SLIDE;  // Skip focus on exit!
+                printf("shortcut: MODE_SLIDE\n");
+            } else {
+                mode = MODE_FOCUS;
+                printf("MODE_FOCUS\n");
+            }
         } else if (mode == MODE_FOCUS) {
             if (overlay_depth > 0) {
                 gui_pop_overlay();
@@ -148,11 +170,18 @@ void gui_draw(void) {
 
         // Push enters focus/edit mode
         if (ev & EV_ENC_S) {
-            cur_focus = 0;
-            step_focus_screen(s, &cur_focus, 0);  // Find first selectable
-            if (s->widgets[cur_focus]->selectable) {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
+            int shortcut = get_shortcut_widget(s);
+            if (shortcut >= 0) {
+                *focus_ptr = shortcut;  // Set focus directly to the active focus pointer!
+                mode = MODE_EDIT;
+                printf("shortcut: MODE_EDIT\n");
+            } else {
+                *focus_ptr = 0;
+                step_focus_screen(s, focus_ptr, 0);  // Find first selectable
+                if (s->widgets[*focus_ptr]->selectable) {
+                    mode = MODE_FOCUS;
+                    printf("MODE_FOCUS\n");
+                }
             }
         }
         break;
@@ -178,8 +207,13 @@ void gui_draw(void) {
         if (!consumed) {
             // Push confirms edit and returns to focus or slide mode.
             if (ev & EV_ENC_S) {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
+                if (get_shortcut_widget(s) >= 0) {
+                    mode = MODE_SLIDE;  // Skip focus on confirm!
+                    printf("shortcut: MODE_SLIDE\n");
+                } else {
+                    mode = MODE_FOCUS;
+                    printf("MODE_FOCUS\n");
+                }
             }
         }
         break;

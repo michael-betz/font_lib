@@ -176,24 +176,19 @@ void test_slide_navigation(void) {
     TEST_ASSERT_EQUAL(MODE_SLIDE, gui_get_mode());
 }
 
-void test_focus_and_edit_widget(void) {
+void test_shortcut_widget(void) {
     gui_init(mock_screens, 2);
-    // Move to slide 2
+    // Move to slide 2 (shortcut slide)
     mock_event_flags = EV_ROT_CW;
     gui_draw();
     TEST_ASSERT_EQUAL(1, gui_get_cur_slide());
     TEST_ASSERT_EQUAL(MODE_SLIDE, gui_get_mode());
 
-    // Click encoder to enter FOCUS mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
-    TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
-    TEST_ASSERT_EQUAL(1, gui_get_cur_focus());
-
-    // Click encoder again to enter EDIT mode
+    // Click encoder to enter edit mode immediately (shortcut)
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
+    TEST_ASSERT_EQUAL(1, gui_get_cur_focus()); // The setting widget is index 1
 
     // Spin encoder CW (changes setting value)
     int old_val = mock_setting_val;
@@ -202,10 +197,10 @@ void test_focus_and_edit_widget(void) {
     TEST_ASSERT_EQUAL(old_val + 5, mock_setting_val);
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
 
-    // Click encoder to exit edit mode (returns to FOCUS mode)
+    // Click encoder to confirm/exit
     mock_event_flags = EV_ENC_S;
     gui_draw();
-    TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
+    TEST_ASSERT_EQUAL(MODE_SLIDE, gui_get_mode());
 }
 
 void test_non_shortcut_widget(void) {
@@ -256,12 +251,7 @@ void test_menu_navigation_and_scrolling(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
     
-    // Enter focus mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
-    TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
-
-    // Enter edit mode
+    // Initial state: menu is the only widget (shortcut). So entering edit directly.
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
@@ -311,13 +301,10 @@ void test_menu_checkbox_toggle(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
     
-    // Enter focus mode
+    // Enter menu (shortcut edit mode)
     mock_event_flags = EV_ENC_S;
     gui_draw();
-
-    // Enter edit mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
 
     // Navigate to 2nd item (Heater checkbox at index 1)
     mock_event_flags = EV_ROT_CW;
@@ -342,13 +329,10 @@ void test_menu_action_trigger(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
     
-    // Enter focus mode
+    // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
-
-    // Enter edit mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
 
     // Navigate to 4th item (Action at index 3)
     mock_event_flags = EV_ROT_CW;
@@ -371,13 +355,10 @@ void test_menu_integer_editing(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
     
-    // Enter focus mode
+    // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
-
-    // Enter edit mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
     
     // Temp is index 0. Click encoder to enter sub-edit mode
     menu_int_val = 200;
@@ -412,13 +393,10 @@ void test_menu_enum_editing(void) {
     const Surface *const screens[] = {&mock_menu_slide};
     gui_init(screens, 1);
     
-    // Enter focus mode
+    // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
-
-    // Enter edit mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
+    TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
 
     // Navigate to Fan Mode (index 2)
     mock_event_flags = EV_ROT_CW;
@@ -458,11 +436,7 @@ void test_recursive_submenus(void) {
     const Surface *const screens[] = {&mock_recursive_menu_slide};
     gui_init(screens, 1);
 
-    // Enter focus mode
-    mock_event_flags = EV_ENC_S;
-    gui_draw();
-
-    // Enter edit mode
+    // Enter menu
     mock_event_flags = EV_ENC_S;
     gui_draw();
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode());
@@ -492,10 +466,10 @@ void test_recursive_submenus(void) {
     TEST_ASSERT_EQUAL(0, recursive_menu_state.stack[0].selected_index); // parent selection preserved
     TEST_ASSERT_EQUAL(MODE_EDIT, gui_get_mode()); // still in EDIT mode inside the menu
 
-    // Press Back again to exit the entire Menu widget (reverts to FOCUS)
+    // Press Back again to exit the entire Menu widget (reverts to SLIDE mode since shortcut slide)
     mock_event_flags = EV_BACK_S;
     gui_draw();
-    TEST_ASSERT_EQUAL(MODE_FOCUS, gui_get_mode());
+    TEST_ASSERT_EQUAL(MODE_SLIDE, gui_get_mode());
 }
 
 void test_overlay_stack_and_context(void) {
@@ -546,7 +520,7 @@ int main(int argc, char **argv) {
     UNITY_BEGIN();
     RUN_TEST(test_initial_state);
     RUN_TEST(test_slide_navigation);
-    RUN_TEST(test_focus_and_edit_widget);
+    RUN_TEST(test_shortcut_widget);
     RUN_TEST(test_non_shortcut_widget);
     RUN_TEST(test_menu_navigation_and_scrolling);
     RUN_TEST(test_menu_checkbox_toggle);
