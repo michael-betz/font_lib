@@ -25,7 +25,7 @@ PlotState default_state = {0};
 
 static bool open_trace_select_cb(const Widget *w, uint32_t ev) {
     if (ev & EV_ENC_S) {
-        gui_push_overlay(&trace_select_overlay, NULL);
+        gui_push_overlay(&trace_select_overlay, NULL, false);
         return true;
     }
     return false;
@@ -62,7 +62,7 @@ static const Surface plot_menu_overlay = {.widgets = menu_widgets,
 bool event_plot(const Widget *w, uint32_t ev) {
     printf("event_plot(%x)\n", ev);
     if (ev & EV_ENC_S) {
-        gui_push_overlay(&plot_menu_overlay, NULL);
+        gui_push_overlay(&plot_menu_overlay, NULL, false);
         return true;
     }
     return false;

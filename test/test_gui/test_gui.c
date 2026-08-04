@@ -468,7 +468,7 @@ void test_overlay_stack_and_context(void) {
 
     // Push an overlay with a custom context
     MockPopupContext my_context = {42, "Confirm delete"};
-    gui_push_overlay(&mock_overlay_surf, &my_context);
+    gui_push_overlay(&mock_overlay_surf, &my_context, false);
 
     TEST_ASSERT_EQUAL(true, gui_is_overlay_active());
 

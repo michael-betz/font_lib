@@ -4,6 +4,7 @@
 #include "graphics.h"
 #include "widgets.h"
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 // pointer to a ROM array of ROM Screen pointers
@@ -13,7 +14,7 @@ static uint8_t cur_slide = 0;
 static uint8_t cur_focus = 0;
 static gui_mode_t mode = MODE_SLIDE;
 
-#define MAX_OVERLAY_DEPTH 4
+#define MAX_OVERLAY_DEPTH 8
 
 typedef struct {
     const Surface *surf;
@@ -34,11 +35,12 @@ void gui_init(const Surface *const *screens, unsigned num_screens) {
 
 static void *active_context = NULL;
 
-void *gui_get_context(void) {
-    return active_context;
-}
+void *gui_get_context(void) { return active_context; }
 
-void gui_push_overlay(const Surface *overlay, void *context) {
+void gui_push_overlay(const Surface *overlay, void *context, bool replace) {
+    if (replace && overlay_depth > 0)
+        overlay_depth--;
+
     if (overlay_depth < MAX_OVERLAY_DEPTH) {
         overlay_stack[overlay_depth].surf = overlay;
         overlay_stack[overlay_depth].context = context;
@@ -52,7 +54,7 @@ void gui_push_overlay(const Surface *overlay, void *context) {
         }
         overlay_stack[overlay_depth].cur_focus = first_sel;
         overlay_depth++;
-        printf("Pushed overlay (depth=%d)\n", overlay_depth);
+        printf("%s overlay (depth=%d)\n", replace ? "Replaced" : "Pushed", overlay_depth);
     }
 }
 
@@ -65,6 +67,12 @@ void gui_pop_overlay(void) {
 
 bool gui_is_overlay_active(void) { return overlay_depth > 0; }
 
+void gui_clear_overlays(void) { overlay_depth = 0; }
+
+uint8_t gui_set_cur_slide(uint8_t slide_index) {
+    if (slide_index < slide_count)
+        cur_slide = slide_index;
+}
 uint8_t gui_get_cur_slide(void) { return cur_slide; }
 uint8_t gui_get_cur_focus(void) { return cur_focus; }
 gui_mode_t gui_get_mode(void) { return mode; }
@@ -116,10 +124,15 @@ void gui_draw(void) {
     // Resolve active screen and active focus level
     const Surface *s;
     uint8_t *focus_ptr;
+    // don't draw background if it is not visible
+    bool overlay_is_fullscreen = false;
     if (overlay_depth > 0) {
         s = overlay_stack[overlay_depth - 1].surf;
         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
         active_context = overlay_stack[overlay_depth - 1].context;
+        if (s->bb.left <= 15 && s->bb.top <= 0 && s->bb.right >= FB_WIDTH - 1 &&
+            s->bb.bottom >= FB_HEIGHT - 1)
+            overlay_is_fullscreen = true;
     } else {
         s = slides[cur_slide];
         focus_ptr = &cur_focus;
@@ -226,25 +239,31 @@ void gui_draw(void) {
         fill(0);
     }
 
-    // 1. Draw widgets on the base screen
-    const Surface *base_s = slides[cur_slide];
-    set_draw_bb(base_s->bb);
-    active_context = NULL;
+    // 1. Draw widgets on the base screen.
+    // But only if no fullscreen overlay is present, because then the basescreen wouldn't
+    // be visible anyway.
+    if (!overlay_is_fullscreen) {
+        const Surface *base_s = slides[cur_slide];
+        set_draw_bb(base_s->bb);
+        active_context = NULL;
 
-    for (uint8_t i = 0; i < base_s->count; i++) {
-        const Widget *base_w = base_s->widgets[i];
-        if (!base_w->draw)
-            continue;
+        for (uint8_t i = 0; i < base_s->count; i++) {
+            const Widget *base_w = base_s->widgets[i];
+            if (!base_w->draw)
+                continue;
 
-        w_state_t state = W_NORMAL;
-        if (overlay_depth == 0 && mode != MODE_SLIDE && i == cur_focus) {
-            state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
+            w_state_t state = W_NORMAL;
+            if (overlay_depth == 0 && mode != MODE_SLIDE && i == cur_focus) {
+                state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
+            }
+            base_w->draw(base_w, state, ev);
         }
-        base_w->draw(base_w, state, ev);
     }
 
-    // 2. Draw each active overlay from bottom to top of the stack
-    for (uint8_t d = 0; d < overlay_depth; d++) {
+    // 2. Draw each active overlay from bottom to top of the stack.
+    // If the top overlay is fullscreen, we don't have to draw the rest!
+    uint8_t start_index = overlay_is_fullscreen ? overlay_depth - 1 : 0;
+    for (uint8_t d = start_index; d < overlay_depth; d++) {
         const Surface *surf = overlay_stack[d].surf;
         active_context = overlay_stack[d].context;
 
@@ -268,8 +287,7 @@ void gui_draw(void) {
             if (d == overlay_depth - 1 && mode != MODE_SLIDE && i == overlay_stack[d].cur_focus) {
                 state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
             }
-            ov_w->draw(ov_w,
-                       state,
+            ov_w->draw(ov_w, state,
                        ev | 0x80000000);  // Add dummy event to force draw
         }
     }

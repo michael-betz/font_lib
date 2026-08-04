@@ -3,11 +3,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Minimalistic GUI to be used with a single encoder and back button
+// GUI to be used with a single encoder and back button
 // Takes care of the navigation:
 //   * selecting a tab
 //   * selecting a particular widget on a tab
 //   * interacting with the widget
+// Advanced features
+//   * Overlay windows (pop-ups)
+//   * Templates (context data)
 //
 // Widgets are kept very general and are implemented with an on_event() and on_draw() callback
 
@@ -50,11 +53,12 @@ struct Surface;
 
 typedef struct Widget {
     void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
-    bool (*event)(const struct Widget *w, uint32_t ev);  // NULL if not interactive, returns true if consumed
-    bbox_t bb;         // the bounding box of the widget, erased on redraw
-    bool selectable;   // Set to false for labels without interaction
-    bool editable;     // Set to false for buttons / check-boxes with direct action
-    const void *data;  // Pointer to const ROM widget-specific data
+    bool (*event)(const struct Widget *w,
+                  uint32_t ev);  // NULL if not interactive, returns true if consumed
+    bbox_t bb;                   // the bounding box of the widget, erased on redraw
+    bool selectable;             // Set to false for labels without interaction
+    bool editable;               // Set to false for buttons / check-boxes with direct action
+    const void *data;            // Pointer to const ROM widget-specific data
 } Widget;
 
 // Defines a full-screen or an overlay surface, on which widgets can be placed
@@ -75,17 +79,31 @@ void gui_init(const Surface *const *screens, unsigned num_screens);
 // Render the current state to the framebuffer
 void gui_draw(void);
 
-// Overlay stack management
+// ---------------------------------------------------
+//  Overlay stack management
+// ---------------------------------------------------
+// For pop-up windows where the background is visible or for full-screen surfaces, where
+// ones goes through several screen step by step (a wizard), we keep track of which surfaces
+// are displayed in a stack.
+//
+// Display the `overlay` surface. If it covers the whole screen, the background will not be drawn.
+// Set the optional context pointer to attach data for the draw function. Useful for template
+// windows.
+// If replace is true, the previously active overlay will be replaced, so going back to the
+// previous overlay will not work.
+void gui_push_overlay(const Surface *overlay, void *context, bool replace);
 
-// Display this surface as an overlay window. An optional context pointer is kept for template
-// surfaces. If not used, set context to NULL
-void gui_push_overlay(const Surface *overlay, void *context);
-
-// Close the overlay window
+// Close the overlay window / go back to the previous screen.
 void gui_pop_overlay(void);
 
+// Remove all overlay windows
+void gui_clear_overlays(void);
+
+// True if at least one overlay surface is currently active
 bool gui_is_overlay_active(void);
 
+// Get the `context` data, which is a void pointer set when the overlay window is opened.
+// Can store context-data for template windows
 void *gui_get_context(void);
 
 // External interface. This needs to be implemented somewhere else...
@@ -93,6 +111,7 @@ void *gui_get_context(void);
 // the other bits are used to indicate events. See the EV_ flags above.
 unsigned get_event_flags(void);
 
+uint8_t gui_set_cur_slide(uint8_t slide_index);
 uint8_t gui_get_cur_slide(void);
 uint8_t gui_get_cur_focus(void);
 gui_mode_t gui_get_mode(void);

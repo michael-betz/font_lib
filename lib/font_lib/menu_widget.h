@@ -33,22 +33,22 @@ typedef struct MenuItem {
 
 typedef struct {
     const MenuItem *items;
-    int count;
-    int selected_index;
-    int scroll_offset;
+    uint8_t count;
+    uint8_t selected_index;
+    uint8_t scroll_offset;
 } MenuLevel;
 
 typedef struct {
     MenuLevel stack[MENU_MAX_DEPTH];
-    int depth;
+    uint8_t depth;
     bool is_editing_item;
 } MenuState;
 
 typedef struct {
     const MenuItem *items;
-    int count;
-    int row_height;
-    int icon_width;
+    uint8_t count;
+    uint8_t row_height;
+    uint8_t icon_width;
     const font_header_t *font_icon;
     const font_header_t *font_label;
     const font_header_t *font_value;
