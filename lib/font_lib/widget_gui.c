@@ -16,6 +16,9 @@ static gui_mode_t mode = MODE_SLIDE;
 
 #define MAX_OVERLAY_DEPTH 8
 
+// TODO push current gui_mode for each item on the stack. So if going back to a menu
+// which is a widget normally in edit mode, when popping the overlay it should go back to
+// edit mode.
 typedef struct {
     const Surface *surf;
     uint8_t cur_focus;

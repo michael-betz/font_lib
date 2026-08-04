@@ -5,6 +5,7 @@
 #include "menu_widget.h"
 #include "plot_widget.h"
 #include "print.h"
+#include "widget_gui.h"
 #include "widgets.h"
 #include <SDL2/SDL.h>
 #include <stdint.h>
@@ -148,8 +149,15 @@ static int prusa_bed = 60;
 static bool prusa_fan = false;
 static int prusa_speed_mode = 1;
 static const char *const speed_modes[] = {"Silent", "Normal", "Fast"};
+
+static const Widget *const pid_tune_widgets[] = {
+    W_LABEL(128, 0, -1, -1, "Tune 1/3", NULL, H_MIDDLE | V_TOP),
+};
+static const Surface pid_tune_surf = {pid_tune_widgets, 1, {0, 0, 255, 63}};
+
 static void prusa_autotune_cb(const MenuItem *item) {
     printf("Prusa action: Autotuning started!\n");
+    gui_push_overlay(&pid_tune_surf, NULL, false);
 }
 
 #define HLP0 "Set target temp.\nfor extruder.\nRec: 215 °C"
