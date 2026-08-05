@@ -58,6 +58,8 @@ void gui_push_overlay(const Surface *overlay, void *context, bool replace) {
         overlay_stack[overlay_depth].cur_focus = first_sel;
         overlay_depth++;
         printf("%s overlay (depth=%d)\n", replace ? "Replaced" : "Pushed", overlay_depth);
+        printf("MODE_FOCUS\n");
+        mode = MODE_FOCUS;
     }
 }
 
@@ -118,6 +120,9 @@ void gui_draw(void) {
     if (slide_count == 0)
         return;
 
+    //--------------------------------
+    // Event routing
+    //--------------------------------
     unsigned ev = get_event_flags();
 
     // add a dummy event to force screen redraw on first frame
@@ -125,17 +130,12 @@ void gui_draw(void) {
         ev |= 0x80000000;
 
     // Resolve active screen and active focus level
-    const Surface *s;
+    const Surface *s = NULL;
     uint8_t *focus_ptr;
-    // don't draw background if it is not visible
-    bool overlay_is_fullscreen = false;
     if (overlay_depth > 0) {
         s = overlay_stack[overlay_depth - 1].surf;
         focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
         active_context = overlay_stack[overlay_depth - 1].context;
-        if (s->bb.left <= 15 && s->bb.top <= 0 && s->bb.right >= FB_WIDTH - 1 &&
-            s->bb.bottom >= FB_HEIGHT - 1)
-            overlay_is_fullscreen = true;
     } else {
         s = slides[cur_slide];
         focus_ptr = &cur_focus;
@@ -143,104 +143,129 @@ void gui_draw(void) {
     }
     const Widget *w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
 
+    // Send the event to the widget and give it a chance to consume the event
     bool consumed = false;
     if (mode == MODE_EDIT && w && w->event) {
         consumed = w->event(w, ev);
     }
 
-    // Handle BACK button globally
-    if (!consumed && (ev & (EV_BACK_S | EV_ENC_L))) {
-        if (mode == MODE_EDIT) {
-            if (get_shortcut_widget(s) >= 0) {
-                mode = MODE_SLIDE;  // Skip focus on exit!
-                printf("shortcut: MODE_SLIDE\n");
-            } else {
-                mode = MODE_FOCUS;
-                printf("MODE_FOCUS\n");
-            }
-        } else if (mode == MODE_FOCUS) {
-            if (overlay_depth > 0) {
-                gui_pop_overlay();
-                if (overlay_depth > 0) {
-                    s = overlay_stack[overlay_depth - 1].surf;
-                    focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
+    if (!consumed) {
+        // Handle BACK button globally
+        if (ev & (EV_BACK_S | EV_ENC_L)) {
+            if (mode == MODE_EDIT) {
+                if (get_shortcut_widget(s) >= 0) {
+                    mode = MODE_SLIDE;  // Skip focus on exit!
+                    printf("shortcut: MODE_SLIDE\n");
                 } else {
-                    s = slides[cur_slide];
-                    focus_ptr = &cur_focus;
-                }
-                w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
-            } else {
-                mode = MODE_SLIDE;
-                printf("MODE_SLIDE\n");
-            }
-        }
-    }
 
-    switch (mode) {
-    case MODE_SLIDE:
-        // Rotate changes slides.
-        if (ev & EV_ROT_CW)
-            cur_slide = (cur_slide + 1) % slide_count;
-        if (ev & EV_ROT_CCW)
-            cur_slide = (cur_slide - 1 + slide_count) % slide_count;
-
-        // Push enters focus/edit mode
-        if (ev & EV_ENC_S) {
-            int shortcut = get_shortcut_widget(s);
-            if (shortcut >= 0) {
-                *focus_ptr = shortcut;  // Set focus directly to the active focus pointer!
-                mode = MODE_EDIT;
-                printf("shortcut: MODE_EDIT\n");
-            } else {
-                *focus_ptr = 0;
-                step_focus_screen(s, focus_ptr, 0);  // Find first selectable
-                if (s->widgets[*focus_ptr]->selectable) {
                     mode = MODE_FOCUS;
                     printf("MODE_FOCUS\n");
                 }
+            } else if (mode == MODE_FOCUS) {
+                if (overlay_depth > 0) {
+                    gui_pop_overlay();
+                    if (overlay_depth > 0) {
+                        s = overlay_stack[overlay_depth - 1].surf;
+                        focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
+                    } else {
+                        s = slides[cur_slide];
+                        focus_ptr = &cur_focus;
+                    }
+                    w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
+                } else {
+                    mode = MODE_SLIDE;
+                    printf("MODE_SLIDE\n");
+                }
             }
         }
-        break;
 
-    case MODE_FOCUS:
-        // Rotate moves between widgets.
-        if (ev & EV_ROT_CW)
-            step_focus_screen(s, focus_ptr, 1);
-        if (ev & EV_ROT_CCW)
-            step_focus_screen(s, focus_ptr, -1);
-        // Push enters edit mode (if widget is editable. Button and checkbox isn't).
-        if ((ev & EV_ENC_S) && w && w->event) {
-            if (w->editable) {
-                mode = MODE_EDIT;
-                printf("MODE_EDIT\n");
-            } else {
-                w->event(w, ev);
+        switch (mode) {
+        case MODE_SLIDE:
+            // Rotate changes slides.
+            if (ev & EV_ROT_CW)
+                cur_slide = (cur_slide + 1) % slide_count;
+            if (ev & EV_ROT_CCW)
+                cur_slide = (cur_slide - 1 + slide_count) % slide_count;
+
+            // Push enters focus/edit mode
+            if (ev & EV_ENC_S) {
+                int shortcut = get_shortcut_widget(s);
+                if (shortcut >= 0) {
+                    *focus_ptr = shortcut;  // Set focus directly to the active focus pointer!
+                    mode = MODE_EDIT;
+                    printf("shortcut: MODE_EDIT\n");
+                } else {
+                    *focus_ptr = 0;
+                    step_focus_screen(s, focus_ptr, 0);  // Find first selectable
+                    if (s->widgets[*focus_ptr]->selectable) {
+                        mode = MODE_FOCUS;
+                        printf("MODE_FOCUS\n");
+                    }
+                }
             }
-        }
-        break;
+            break;
 
-    case MODE_EDIT:
-        if (!consumed) {
+        case MODE_FOCUS:
+            // Rotate moves between widgets.
+            if (ev & EV_ROT_CW)
+                step_focus_screen(s, focus_ptr, 1);
+            if (ev & EV_ROT_CCW)
+                step_focus_screen(s, focus_ptr, -1);
+            // Push enters edit mode (if widget is editable. Button and checkbox isn't).
+            if ((ev & EV_ENC_S) && w && w->event) {
+                if (w->editable) {
+                    mode = MODE_EDIT;
+                    printf("MODE_EDIT\n");
+                } else {
+                    w->event(w, ev);
+                }
+            }
+            break;
+
+        case MODE_EDIT:
             // Push confirms edit and returns to focus or slide mode.
             if (ev & EV_ENC_S) {
                 if (get_shortcut_widget(s) >= 0) {
                     mode = MODE_SLIDE;  // Skip focus on confirm!
                     printf("shortcut: MODE_SLIDE\n");
                 } else {
+
                     mode = MODE_FOCUS;
                     printf("MODE_FOCUS\n");
                 }
             }
+            break;
         }
-        break;
     }
 
+    //--------------------------------
+    // Drawing
+    //--------------------------------
     // Only erase the screen when ui-board events were received
     if (ev != 0) {
         // Reset translation & clipping to clean full screen first
         reset_draw_bb();
         fill(0);
     }
+
+    // Resolve active screen and active focus level
+    // might have been changed by w->event()
+    bool overlay_is_fullscreen = false;
+    if (overlay_depth > 0) {
+        s = overlay_stack[overlay_depth - 1].surf;
+        focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
+        active_context = overlay_stack[overlay_depth - 1].context;
+        if (s->bb.left <= 15 && s->bb.top <= 0 && s->bb.right >= FB_WIDTH - 1 &&
+            s->bb.bottom >= FB_HEIGHT - 1) {
+            // don't draw background if it is not visible
+            overlay_is_fullscreen = true;
+        }
+    } else {
+        s = slides[cur_slide];
+        focus_ptr = &cur_focus;
+        active_context = NULL;
+    }
+    w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
 
     // 1. Draw widgets on the base screen.
     // But only if no fullscreen overlay is present, because then the basescreen wouldn't
