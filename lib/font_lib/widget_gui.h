@@ -53,12 +53,12 @@ struct Surface;
 
 typedef struct Widget {
     void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
-    bool (*event)(const struct Widget *w,
-                  uint32_t ev);  // NULL if not interactive, returns true if consumed
-    bbox_t bb;                   // the bounding box of the widget, erased on redraw
-    bool selectable;             // Set to false for labels without interaction
-    bool editable;               // Set to false for buttons / check-boxes with direct action
-    const void *data;            // Pointer to const ROM widget-specific data
+    // NULL if not interactive, returns 0 if all events were consumed
+    unsigned (*event)(const struct Widget *w, uint32_t ev);
+    bbox_t bb;         // the bounding box of the widget, erased on redraw
+    bool selectable;   // Set to false for labels without interaction
+    bool editable;     // Set to false for buttons / check-boxes with direct action
+    const void *data;  // Pointer to const ROM widget-specific data
 } Widget;
 
 // Defines a full-screen or an overlay surface, on which widgets can be placed
@@ -73,11 +73,11 @@ typedef struct Surface {
 // ---------------------------------------------------
 //  GUI functions
 // ---------------------------------------------------
-// Initialize the GUI with an array of screens (slides)
-void gui_init(const Surface *const *screens, unsigned num_screens);
+// Initialize the GUI with an array of slides, which can be flicked through in MODE_SLIDE
+void gui_init(const Surface *const *slides_, unsigned n_slides);
 
-// Render the current state to the framebuffer
-void gui_draw(void);
+// Render the current state to the framebuffer and react to events
+void gui_poll(void);
 
 // ---------------------------------------------------
 //  Overlay stack management
