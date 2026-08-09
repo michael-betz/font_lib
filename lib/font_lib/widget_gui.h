@@ -53,8 +53,8 @@ struct Surface;
 
 typedef struct Widget {
     void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
-    // NULL if not interactive, returns 0 if all events were consumed
-    unsigned (*event)(const struct Widget *w, uint32_t ev);
+    // NULL if not interactive, returns unhandled events, 0 if all events were consumed
+    uint32_t (*event)(const struct Widget *w, uint32_t ev);
     bbox_t bb;         // the bounding box of the widget, erased on redraw
     bool selectable;   // Set to false for labels without interaction
     bool editable;     // Set to false for buttons / check-boxes with direct action

@@ -56,7 +56,7 @@ typedef struct {
 } MenuWidgetData;
 
 void draw_menu(const Widget *w, w_state_t state, unsigned event_flags);
-bool event_menu(const Widget *w, uint32_t ev);
+uint32_t event_menu(const Widget *w, uint32_t ev);
 
 typedef struct {
     MenuState *state;

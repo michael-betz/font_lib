@@ -143,13 +143,13 @@ void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags) {
         draw_rectangle_rbb(bb_add_spacing(bb, 4), 4, C_FOC);
 }
 
-bool event_check_box(const Widget *w, uint32_t ev) {
+uint32_t event_check_box(const Widget *w, uint32_t ev) {
     const CheckBoxData *d = (const CheckBoxData *)w->data;
     if (ev & EV_ENC_S) {
         *d->is_enabled = !(*d->is_enabled);
-        return true;
+        ev &= ~EV_ENC_S;
     }
-    return false;
+    return ev;
 }
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags) {
@@ -207,17 +207,16 @@ void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags) {
     set_draw_mode(DRAW_ADD);
 }
 
-bool event_setting(const Widget *w, uint32_t ev) {
+uint32_t event_setting(const Widget *w, uint32_t ev) {
     const SettingData *d = (const SettingData *)w->data;
-    bool handled = false;
     // Increment / decrement value by step
     if (ev & EV_ROT_CW) {
         *d->value += d->step;
-        handled = true;
+        ev &= ~EV_ROT_CW;
     }
     if (ev & EV_ROT_CCW) {
         *d->value -= d->step;
-        handled = true;
+        ev &= ~EV_ROT_CCW;
     }
 
     // Clamp values
@@ -225,7 +224,7 @@ bool event_setting(const Widget *w, uint32_t ev) {
         *d->value = d->max;
     if (*d->value < d->min)
         *d->value = d->min;
-    return handled;
+    return ev;
 }
 
 void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags) {
@@ -259,18 +258,17 @@ void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags) {
                    state == W_EDITING ? 0xF0 : 0x40);
 }
 
-bool event_v_scroll(const Widget *w, uint32_t ev) {
+uint32_t event_v_scroll(const Widget *w, uint32_t ev) {
     const VScrollData *d = (const VScrollData *)w->data;
-    bool handled = false;
 
     // Increment / decrement value by step
     if (ev & EV_ROT_CW) {
         *d->position += 1;
-        handled = true;
+        ev &= ~EV_ROT_CW;
     }
     if (ev & EV_ROT_CCW) {
         *d->position -= 1;
-        handled = true;
+        ev &= ~EV_ROT_CCW;
     }
 
     // Clamp values
@@ -278,7 +276,8 @@ bool event_v_scroll(const Widget *w, uint32_t ev) {
         *d->position = d->max_position;
     if (*d->position < d->min_position)
         *d->position = d->min_position;
-    return handled;
+
+    return ev;
 }
 
 // -----------------------------

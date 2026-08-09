@@ -48,7 +48,7 @@ typedef struct {
 } CheckBoxData;
 
 void draw_check_box(const Widget *w, w_state_t state, unsigned event_flags);
-bool event_check_box(const Widget *w, uint32_t ev);
+uint32_t event_check_box(const Widget *w, uint32_t ev);
 
 #define W_CHECK_BOX(_x, _y, _text, _is_enabled)                                                    \
     &(const Widget) {                                                                              \
@@ -63,13 +63,13 @@ typedef struct {
     const char *label;
     int *value;  // Points to RAM, but the SettingData struct itself is in ROM
     int min, max, step;
-    const font_header_t *font; // User-definable font for tiny settings
+    const font_header_t *font;  // User-definable font for tiny settings
 } SettingData;
 
 void draw_setting(const Widget *w, w_state_t state, unsigned event_flags);
 void draw_tiny_setting(const Widget *w, w_state_t state, unsigned event_flags);
 
-bool event_setting(const Widget *w, uint32_t ev);
+uint32_t event_setting(const Widget *w, uint32_t ev);
 
 #define W_SETTING(_x, _y, _label, _value_ptr, _min, _max, _step, _font)                            \
     &(const Widget) {                                                                              \
@@ -125,7 +125,7 @@ typedef struct {
 } VScrollData;
 
 void draw_v_scroll(const Widget *w, w_state_t state, unsigned event_flags);
-bool event_v_scroll(const Widget *w, uint32_t ev);
+uint32_t event_v_scroll(const Widget *w, uint32_t ev);
 
 #define W_V_SCROLL(_x0, _y0, _y1, _slider_height, _position, _min_position, _max_position)         \
     &(const Widget) {                                                                              \
@@ -139,5 +139,5 @@ bool event_v_scroll(const Widget *w, uint32_t ev);
 // Standard decoration for overlay surfaces
 void overlay_decoration(const Surface *surf);
 
-#include "plot_widget.h"
 #include "menu_widget.h"
+#include "plot_widget.h"

@@ -2,6 +2,7 @@
 #include "font.h"
 #include "frame_buffer.h"
 #include "graphics.h"
+#include "widget_gui.h"
 #include "widgets.h"
 #include <stdio.h>
 
@@ -141,7 +142,7 @@ void draw_menu(const Widget *w, w_state_t state, unsigned event_flags) {
     }
 }
 
-bool event_menu(const Widget *w, uint32_t ev) {
+uint32_t event_menu(const Widget *w, uint32_t ev) {
     const MenuWidgetData *d = (const MenuWidgetData *)w->data;
     MenuState *st = d->state;
 
@@ -155,13 +156,15 @@ bool event_menu(const Widget *w, uint32_t ev) {
         // Handle Back button to stop editing
         if (ev & EV_BACK_S) {
             st->is_editing_item = false;
-            return true;  // consumed
+            ev &= ~EV_BACK_S;
+            return ev;  // consumed
         }
 
         // Handle Encoder click to confirm and stop editing
         if (ev & EV_ENC_S) {
             st->is_editing_item = false;
-            return true;  // consumed
+            ev &= ~EV_ENC_S;
+            return ev;  // consumed
         }
 
         // Handle edit values
@@ -172,10 +175,12 @@ bool event_menu(const Widget *w, uint32_t ev) {
                     *val += item->step;
                     if (*val > item->max)
                         *val = item->max;
+                    ev &= ~EV_ROT_CW;
                 } else {
                     *val -= item->step;
                     if (*val < item->min)
                         *val = item->min;
+                    ev &= ~EV_ROT_CCW;
                 }
             } else if (item->type == MENU_ENUM) {
                 int *val = (int *)item->value;
@@ -183,13 +188,15 @@ bool event_menu(const Widget *w, uint32_t ev) {
                     *val += 1;
                     if (*val >= item->max)
                         *val = item->max - 1;
+                    ev &= ~EV_ROT_CW;
                 } else {
                     *val -= 1;
                     if (*val < 0)
                         *val = 0;
+                    ev &= ~EV_ROT_CCW;
                 }
             }
-            return true;  // consumed
+            return ev;  // consumed
         }
     } else {
         // We are navigating the menu items
@@ -198,12 +205,14 @@ bool event_menu(const Widget *w, uint32_t ev) {
                 if (active->selected_index < active->count - 1) {
                     active->selected_index++;
                 }
+                ev &= ~EV_ROT_CW;
             } else {
                 if (active->selected_index > 0) {
                     active->selected_index--;
                 }
+                ev &= ~EV_ROT_CCW;
             }
-            return true;  // consumed
+            return ev;  // consumed
         }
 
         if (ev & EV_ENC_S) {
@@ -227,7 +236,8 @@ bool event_menu(const Widget *w, uint32_t ev) {
             } else if (item->type == MENU_INT || item->type == MENU_ENUM) {
                 st->is_editing_item = true;
             }
-            return true;  // consumed
+            ev &= ~EV_ENC_S;
+            return ev;  // consumed
         }
 
         if (ev & EV_BACK_S) {
@@ -237,12 +247,13 @@ bool event_menu(const Widget *w, uint32_t ev) {
                 st->stack[st->depth].items = NULL;
                 st->stack[st->depth].count = 0;
                 st->depth--;
-                return true;  // consumed
+                ev &= ~EV_BACK_S;
+                return ev;  // consumed
             }
         }
     }
 
-    return false;
+    return ev;
 }
 
 void draw_menu_help(const Widget *w, w_state_t state, unsigned event_flags) {

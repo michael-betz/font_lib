@@ -27,7 +27,7 @@ typedef struct {
 } PlotData;
 
 void draw_plot(const Widget *w, w_state_t state, unsigned event_flags);
-bool event_plot(const Widget *w, uint32_t ev);
+uint32_t event_plot(const Widget *w, uint32_t ev);
 
 #define W_PLOT(_x0,                                                                                \
                _y0,                                                                                \
