@@ -88,7 +88,6 @@ void gui_init(const Surface *const *slides_, unsigned n_slides) {
     overlay_stack[0].context = NULL;
     overlay_stack[0].surf = slides_[0];
     active_context = NULL;
-    select_initial_widget(slides[0]);
 }
 
 void gui_push_overlay(const Surface *overlay, void *context, bool replace) {
@@ -137,7 +136,7 @@ static int step_focus_screen(int dir) {
     return -1;
 }
 
-// Handles a single event and returns ev with that event cleared
+// Handles one or more events and returns ev with some event-bits cleared
 static unsigned gui_event(unsigned ev) {
     unsigned ev_ = ev;
 
@@ -202,14 +201,21 @@ static unsigned gui_event(unsigned ev) {
             return ev;
         }
 
-        // Push enters edit mode (if widget is editable. Button and checkbox aren't).
         if (ev & EV_ENC_S) {
-            if (w && w->event && w->editable) {
-                overlay_stack[overlay_depth].mode = MODE_EDIT;
-                printf("MODE_EDIT\n");
+            // Pushing the encoder ...
+            if (w && w->event) {
+                if (w->editable) {
+                    // ... enters edit mode if widget is editable.
+                    overlay_stack[overlay_depth].mode = MODE_EDIT;
+                    printf("MODE_EDIT\n");
+                    ev &= ~EV_ENC_S;
+                } else {
+                    // ... or causes a direct action if the widget is not editable.
+                    // for example button and checkbox.
+                    ev = w->event(w, ev);
+                }
+                return ev;
             }
-            ev &= ~EV_ENC_S;
-            return ev;
         }
 
         // Back button either goes back to slide selection or closes the overlay window
@@ -247,6 +253,8 @@ static unsigned gui_event(unsigned ev) {
         break;
     }
 
+    // Ignore instantaneous button state
+    ev &= ~(EV_ENC | EV_BACK);
     if (ev > 0) {
         printf("Un-handled events: %08x\n", ev);
         ev = 0;
@@ -266,8 +274,8 @@ static void gui_draw(unsigned ev) {
         fill(0);
     }
 
-    // The goal is now to draw all surfaces, starting from the bottom:
-    // overlay_stack[0], to the top: overlay_stack[overlay_depth - 1].
+    // The goal is now to draw all surfaces, starting from the bottom to the top.
+    //   bottom: overlay_stack[0], top: overlay_stack[overlay_depth - 1].
     // If there is any full-screen surface, we can start drawing from there.
     // So first job is to find the lowest full-screen surface.
     int min_draw_ind = 0;
@@ -345,12 +353,8 @@ void gui_poll(void) {
     // Event routing
     //--------------------------------
     const unsigned ev_ = get_event_flags();
+
     unsigned ev = ev_;
-
-    // add a dummy event to force screen redraw on first frame
-    if (frame++ == 0)
-        ev |= 0x80000000;
-
     while (ev != 0) {
         // Handle events one by one
         ev = gui_event(ev);
@@ -359,5 +363,8 @@ void gui_poll(void) {
     //--------------------------------
     // Draw the GUI
     //--------------------------------
-    gui_draw(ev_);
+    // add a dummy event to force screen redraw on first frame
+    gui_draw(frame == 0 ? ev_ | 0x80000000 : ev_);
+
+    frame++;
 }
