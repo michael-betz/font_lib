@@ -86,6 +86,7 @@ void gui_init(const Surface *const *slides_, unsigned n_slides) {
     cur_slide = 0;
     overlay_depth = 0;
     overlay_stack[0].context = NULL;
+    overlay_stack[0].surf = slides_[0];
     active_context = NULL;
     select_initial_widget(slides[0]);
 }
