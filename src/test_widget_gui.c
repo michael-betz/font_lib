@@ -235,7 +235,7 @@ void test_widget_gui(void) {
         gui_init(my_slides, 5);
     }
     set_draw_mode(DRAW_SET);
-    gui_draw();
+    gui_poll();
 
     set_draw_mode(DRAW_SET);
     draw_rectangle(-1, -1, 256, 64, 0x80);

@@ -22,7 +22,7 @@ static const Surface *const *slides;
 static uint8_t slide_count = 0;
 static uint8_t cur_slide = 0;
 
-#define MAX_OVERLAY_DEPTH 8
+#define MAX_OVERLAYS 8
 
 typedef struct {
     const Surface *surf;
@@ -31,8 +31,8 @@ typedef struct {
     void *context;  // Template surfaces have a context associated with them. This points to it.
 } overlay_level_t;
 
-static overlay_level_t overlay_stack[MAX_OVERLAY_DEPTH];
-static unsigned overlay_depth = 0;
+static overlay_level_t overlay_stack[MAX_OVERLAYS];
+static unsigned overlay_depth = 0;  // index of the upper-most surface layer
 
 static void *active_context = NULL;
 
@@ -91,7 +91,7 @@ void gui_init(const Surface *const *slides_, unsigned n_slides) {
 }
 
 void gui_push_overlay(const Surface *overlay, void *context, bool replace) {
-    if (!replace && overlay_depth < (MAX_OVERLAY_DEPTH - 1))
+    if (!replace && overlay_depth < (MAX_OVERLAYS - 1))
         overlay_depth++;
 
     overlay_stack[overlay_depth].surf = overlay;
@@ -151,11 +151,11 @@ static unsigned gui_event(unsigned ev) {
     if (mode == MODE_EDIT && w && w->event)
         ev = w->event(w, ev);
 
-    // An event was consumed by the widget, return and re-iterate if there are more events
+    // An event was consumed by the widget, return and re-iterate
+    // if there are more events to handle
     if (ev != ev_)
         return ev;
 
-    // No overlay windows are open, we allow slide navigation
     switch (mode) {
     case MODE_SLIDE:
         if (overlay_depth > 0) {
@@ -163,6 +163,7 @@ static unsigned gui_event(unsigned ev) {
             select_initial_widget(s);
             return ev;
         }
+        // No overlay windows are open, we allow slide navigation
 
         // Rotate changes slides.
         if (ev & EV_ROT_CW)
@@ -182,7 +183,7 @@ static unsigned gui_event(unsigned ev) {
             return ev;
         }
 
-        // Back button gets ignored?
+        // TODO: should the back button get ignored?
         if (ev & (EV_ENC_L | EV_BACK_S)) {
             ev &= ~(EV_ENC_L | EV_BACK_S);
             return ev;
@@ -224,7 +225,7 @@ static unsigned gui_event(unsigned ev) {
         break;
 
     case MODE_EDIT:
-        // Push confirms edit and returns to focus or slide mode.
+        // Pushing anything confirms edit and returns to focus or slide mode.
         if (ev & (EV_ENC_S | EV_ENC_L | EV_BACK_S)) {
             if (get_shortcut_widget(s, NULL)) {
                 if (overlay_depth == 0) {
@@ -246,7 +247,7 @@ static unsigned gui_event(unsigned ev) {
     }
 
     if (ev > 0) {
-        printf("Ignored events: %08x\n", ev);
+        printf("Un-handled events: %08x\n", ev);
         ev = 0;
     }
 
@@ -264,75 +265,48 @@ static void gui_draw(unsigned ev) {
         fill(0);
     }
 
-    // Resolve active screen and active focus level
-    // might have been changed by w->event()
-    bool overlay_is_fullscreen = false;
-    if (overlay_depth > 0) {
-        s = overlay_stack[overlay_depth - 1].surf;
-        focus_ptr = &overlay_stack[overlay_depth - 1].cur_focus;
-        active_context = overlay_stack[overlay_depth - 1].context;
+    // The goal is now to draw all surfaces, starting from the bottom:
+    // overlay_stack[0], to the top: overlay_stack[overlay_depth - 1].
+    // If there is any full-screen surface, we can start drawing from there.
+    // So first job is to find the lowest full-screen surface.
+    int min_draw_ind = 0;
+    for (int d = 1; d <= overlay_depth; d++) {
+        const Surface *s = overlay_stack[d].surf;
+        // Check if s is full-screen
         if (s->bb.left <= 15 && s->bb.top <= 0 && s->bb.right >= FB_WIDTH - 1 &&
             s->bb.bottom >= FB_HEIGHT - 1) {
-            // don't draw background if it is not visible
-            overlay_is_fullscreen = true;
-        }
-    } else {
-        s = slides[cur_slide];
-        focus_ptr = &cur_focus;
-        active_context = NULL;
-    }
-    w = (s && s->count > 0) ? s->widgets[*focus_ptr] : NULL;
-
-    // 1. Draw widgets on the base screen.
-    // But only if no fullscreen overlay is present, because then the basescreen wouldn't
-    // be visible anyway.
-    if (!overlay_is_fullscreen) {
-        const Surface *base_s = slides[cur_slide];
-        set_draw_bb(base_s->bb);
-        active_context = NULL;
-
-        for (uint8_t i = 0; i < base_s->count; i++) {
-            const Widget *base_w = base_s->widgets[i];
-            if (!base_w->draw)
-                continue;
-
-            w_state_t state = W_NORMAL;
-            if (overlay_depth == 0 && mode != MODE_SLIDE && i == cur_focus) {
-                state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
-            }
-            base_w->draw(base_w, state, ev);
+            min_draw_ind = d;
         }
     }
 
-    // 2. Draw each active overlay from bottom to top of the stack.
-    // If the top overlay is fullscreen, we don't have to draw the rest!
-    uint8_t start_index = overlay_is_fullscreen ? overlay_depth - 1 : 0;
-    for (uint8_t d = start_index; d < overlay_depth; d++) {
-        const Surface *surf = overlay_stack[d].surf;
+    // Start drawing surfaces from bottom to top
+    for (int d = min_draw_ind; d <= overlay_depth; d++) {
+        const Surface *s = overlay_stack[d].surf;
+        const unsigned mode = overlay_stack[d].mode;
+        const unsigned cur_focus = overlay_stack[d].cur_focus;
         active_context = overlay_stack[d].context;
 
         // Reset offset to do background masking of the popup using absolute coordinates
         reset_draw_bb();
 
         // User-defined decoration function (clearing shading the background)
-        if (surf->draw_decoration != NULL)
-            surf->draw_decoration(surf);
+        if (s->draw_decoration != NULL)
+            s->draw_decoration(s);
 
         // Set draw bb to translate & clip inside the overlay screen bounds
-        set_draw_bb(surf->bb);
+        set_draw_bb(s->bb);
 
-        for (uint8_t i = 0; i < surf->count; i++) {
-            const Widget *ov_w = surf->widgets[i];
-            if (!ov_w->draw)
+        for (uint8_t i = 0; i < s->count; i++) {
+            const Widget *w = s->widgets[i];
+            if (!w->draw)
                 continue;
 
             w_state_t state = W_NORMAL;
             // Only the topmost overlay receives focus/edit visual highlights
-            if (d == overlay_depth - 1 && mode != MODE_SLIDE && i == overlay_stack[d].cur_focus) {
+            if (d == overlay_depth && mode != MODE_SLIDE && i == cur_focus) {
                 state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
             }
-            ov_w->draw(ov_w, state,
-                       ev | 0x80000000);  // Add dummy event to force draw
+            w->draw(w, state, ev);
         }
     }
 
@@ -349,6 +323,7 @@ static void gui_draw(unsigned ev) {
     set_draw_mode(DRAW_SET);
     int dot_w = slide_count * 8;
     int start_y = 32 - (dot_w / 2);
+    const unsigned mode = overlay_stack[overlay_depth].mode;
     draw_rectangle_r(
         -6, start_y - 8, 8, start_y + slide_count * 8, 5, mode == MODE_SLIDE ? 0xFF : 0x20);
     for (int i = 0; i < slide_count; i++) {
@@ -368,7 +343,8 @@ void gui_poll(void) {
     //--------------------------------
     // Event routing
     //--------------------------------
-    unsigned ev_ = ev = get_event_flags();
+    const unsigned ev_ = get_event_flags();
+    unsigned ev = ev_;
 
     // add a dummy event to force screen redraw on first frame
     if (frame++ == 0)
