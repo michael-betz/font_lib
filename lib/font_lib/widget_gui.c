@@ -96,6 +96,10 @@ void gui_push_overlay(const Surface *overlay, void *context, bool replace) {
 
     overlay_stack[overlay_depth].surf = overlay;
     overlay_stack[overlay_depth].context = context;
+
+    // If we actually opened a new overlay, we should select a widget now.
+    if (!replace)
+        select_initial_widget(overlay);
 }
 
 void gui_pop_overlay(void) {
@@ -315,7 +319,9 @@ static void gui_draw(unsigned ev) {
             if (d == overlay_depth && mode != MODE_SLIDE && i == cur_focus) {
                 state = (mode == MODE_EDIT) ? W_EDITING : W_FOCUSED;
             }
-            w->draw(w, state, ev);
+            // We have to re-draw overlay windows every frame.
+            // EV_REDRAW is a dummy event to force static widgets to redraw
+            w->draw(w, state, d > min_draw_ind ? ev | EV_REDRAW : ev);
         }
     }
 
@@ -364,7 +370,7 @@ void gui_poll(void) {
     // Draw the GUI
     //--------------------------------
     // add a dummy event to force screen redraw on first frame
-    gui_draw(frame == 0 ? ev_ | 0x80000000 : ev_);
+    gui_draw(frame == 0 ? ev_ | EV_REDRAW : ev_);
 
     frame++;
 }

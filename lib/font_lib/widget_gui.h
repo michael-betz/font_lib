@@ -33,6 +33,8 @@
 // Encoder ticks. Alternative to get_encoder_ticks()
 #define EV_ROT_CCW (1 << 16)
 #define EV_ROT_CW (1 << 17)
+// dummy event to force widgets to redraw
+#define EV_REDRAW (1 << 31)
 
 // ---------------------------------------------------
 //  GUI data-types
@@ -52,8 +54,11 @@ struct Widget;
 struct Surface;
 
 typedef struct Widget {
+    // Widget draw callback. Note that drawings outside the bb will be ignored.
+    // For static widgets, a redraw is only needed when ev != 0
     void (*draw)(const struct Widget *w, w_state_t state, unsigned event_flags);
-    // NULL if not interactive, returns unhandled events, 0 if all events were consumed
+    // widget event handler callback. Set to NULL if widget is  not interactive.
+    // return unhandled events, return 0 if all events were consumed
     uint32_t (*event)(const struct Widget *w, uint32_t ev);
     bbox_t bb;         // the bounding box of the widget, erased on redraw
     bool selectable;   // Set to false for labels without interaction
