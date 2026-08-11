@@ -52,12 +52,12 @@ unsigned get_event_flags(void) {
 // Example sensor callback
 static void get_temp_cb(char *buf) { sprintf(buf, "\x10Temp: %d °C", frame % 150); }
 
-static bool button_cb(const Widget *w, uint32_t ev) {
+static uint32_t button_cb(const Widget *w, uint32_t ev) {
     if (ev & EV_ENC_S) {
         printf("BUTTON event!!!\n");
-        return true;
+        ev &= ~EV_ENC_S;
     }
-    return false;
+    return ev;
 }
 
 static bool state = false;
