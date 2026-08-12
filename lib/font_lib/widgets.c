@@ -11,8 +11,6 @@
 // TODO require this font to be included
 extern const font_header_t f_fixed46;  // 2 tiny
 
-#define C_FOC 0x88  // intensity value of cursor rectangle
-
 void overlay_decoration(const Surface *surf) {
     // Solid black background mask for popup
     set_draw_mode(DRAW_SUB);

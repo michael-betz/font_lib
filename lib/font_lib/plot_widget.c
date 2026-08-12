@@ -1,6 +1,8 @@
 #include "plot_widget.h"
 #include "font.h"
 #include "frame_buffer.h"
+#include "graphics.h"
+#include "widget_gui.h"
 #include "widgets.h"
 #include <stdio.h>
 
@@ -108,6 +110,10 @@ void draw_plot(const Widget *w, w_state_t state, unsigned event_flags) {
     //     ps = &default_state;
 
     set_draw_mode(DRAW_SET);
+
+    if (state == W_FOCUSED || state == W_EDITING)
+        draw_rectangle_rbb(bb_add_spacing(w->bb, 4), 4, C_FOC);
+
     fill_rectangle_bb(w->bb, 0);
 
     // Find number of valid points

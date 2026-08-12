@@ -14,6 +14,8 @@
 //
 // Widgets are kept very general and are implemented with an on_event() and on_draw() callback
 
+#define C_FOC 0x88  // intensity value of cursor rectangle
+
 // ---------------------------------------------------
 //  Event codes
 // ---------------------------------------------------
