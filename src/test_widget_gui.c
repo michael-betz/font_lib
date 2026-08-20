@@ -150,14 +150,37 @@ static bool prusa_fan = false;
 static int prusa_speed_mode = 1;
 static const char *const speed_modes[] = {"Silent", "Normal", "Fast"};
 
-static const Widget *const pid_tune_widgets[] = {
-    W_LABEL(128, 0, -1, -1, "Tune 1/3", NULL, H_MIDDLE | V_TOP),
+static const Surface pid_tune_surfA;
+static const Surface pid_tune_surfB;
+static const Surface pid_tune_surfC;
+
+uint32_t pid_tune_widgetsAF(const struct Widget *w, uint32_t ev) {
+    gui_push_overlay(&pid_tune_surfB, NULL, true);
+}
+
+static const Widget *const pid_tune_widgetsA[] = {
+    W_LABEL(100, 8, -1, -1, "\020Tune 1/3", NULL, H_MIDDLE | V_TOP),
+    W_LABEL(100, 24, -1, -1, "\026A", NULL, H_MIDDLE | V_TOP),
+    W_BUTTON(150, 24, 190, 35, "\020->", pid_tune_widgetsAF),
 };
-static const Surface pid_tune_surf = {pid_tune_widgets, 1, {0, 0, 255, 63}};
+static const Widget *const pid_tune_widgetsB[] = {
+    W_LABEL(100, 8, -1, -1, "\020Tune 2/3", NULL, H_MIDDLE | V_TOP),
+    W_LABEL(100, 24, -1, -1, "\026B", NULL, H_MIDDLE | V_TOP),
+    W_BUTTON(5, 24, 45, 35, "\020<-", NULL),
+    W_BUTTON(150, 24, 190, 35, "\020->", NULL),
+};
+static const Widget *const pid_tune_widgetsC[] = {
+    W_LABEL(100, 8, -1, -1, "\020Tune 3/3", NULL, H_MIDDLE | V_TOP),
+    W_LABEL(100, 24, -1, -1, "\026C", NULL, H_MIDDLE | V_TOP),
+    W_BUTTON(5, 24, 45, 35, "\020<-", NULL),
+};
+static const Surface pid_tune_surfA = {pid_tune_widgetsA, 3, {30, 8, 230, 58}, overlay_decoration};
+static const Surface pid_tune_surfB = {pid_tune_widgetsB, 4, {30, 8, 230, 58}, overlay_decoration};
+static const Surface pid_tune_surfC = {pid_tune_widgetsC, 3, {30, 8, 230, 58}, overlay_decoration};
 
 static void prusa_autotune_cb(const MenuItem *item) {
     printf("Prusa action: Autotuning started!\n");
-    gui_push_overlay(&pid_tune_surf, NULL, false);
+    gui_push_overlay(&pid_tune_surfA, NULL, false);
 }
 
 #define HLP0 "Set target temp.\nfor extruder.\nRec: 215 °C"
