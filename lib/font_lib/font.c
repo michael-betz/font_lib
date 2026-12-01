@@ -118,7 +118,7 @@ static int binary_search(unsigned target, uint32_t *arr, int length) {
 // Returns NULL on error
 static const glyph_description_t *get_glyph_description(unsigned glyph_index) {
     if (glyph_index >= fntHeader->n_glyphs) {
-        D("invalid glyph index :( %d\n", glyph_index);
+        FLP("invalid glyph index :( %d\n", glyph_index);
         return NULL;
     }
 
@@ -147,7 +147,7 @@ static int find_glyph_index(unsigned codepoint) {
     }
 
     if (glyph_index < 0 || glyph_index >= fntHeader->n_glyphs) {
-        // D("glyph not found: %d\n", glyph_index);
+        // FLP("glyph not found: %d\n", glyph_index);
         return -1;
     }
 
@@ -157,18 +157,18 @@ static int find_glyph_index(unsigned codepoint) {
 void fnt_print_info() {
 #if (DEBUG == 1)
     if (fntHeader == NULL) {
-        D("No font file loaded\n");
+        FLP("No font file loaded\n");
         return;
     }
 
-    D("fontName: %s\n", fntHeader->name);
-    D("n_glyphs: %d\n", fntHeader->n_glyphs);
-    D("map_start: %d\n", fntHeader->map_start);
-    D("map_n: %d\n", fntHeader->map_n);
-    D("linespace: %d\n", fntHeader->linespace);
-    D("flags: %x\n", fntHeader->flags);
+    FLP("fontName: %s\n", fntHeader->name);
+    FLP("n_glyphs: %d\n", fntHeader->n_glyphs);
+    FLP("map_start: %d\n", fntHeader->map_start);
+    FLP("map_n: %d\n", fntHeader->map_n);
+    FLP("linespace: %d\n", fntHeader->linespace);
+    FLP("flags: %x\n", fntHeader->flags);
     unsigned bpp = 1 << ((fntHeader->flags >> 1) & 3);
-    D("bpp: %d\n", bpp);
+    FLP("bpp: %d\n", bpp);
 #endif
 }
 
@@ -202,13 +202,13 @@ static bool load_helper(void **target, int len, const char *name) {
     if (len > 0) {
         *target = malloc(len);
         if (*target == NULL) {
-            D("Couldn't allocate %s :( %d\n", name, len);
+            FLP("Couldn't allocate %s :( %d\n", name, len);
             return false;
         }
 
         int n_read = fread(*target, 1, len, fntFile);
         if (n_read != len) {
-            D("Failed to read %s: %s\n", name, strerror(errno));
+            FLP("Failed to read %s: %s\n", name, strerror(errno));
             return false;
         }
     }
@@ -224,28 +224,28 @@ bool init_from_file(const char *fileName) {
         return false;
     memcpy(fontFileName, fileName, fontFileNameLen);
 
-    D("loading %s\n", fontFileName);
+    FLP("loading %s\n", fontFileName);
 
     fntFile = fopen(fileName, "r");
     if (fntFile == NULL) {
-        D("Failed to open %s: %s\n", fileName, strerror(errno));
+        FLP("Failed to open %s: %s\n", fileName, strerror(errno));
         goto error_out;
     }
 
     fntHeader = malloc(sizeof(font_header_t));
     if (fntHeader == NULL) {
-        D("Couldn't allocate fntHeader\n");
+        FLP("Couldn't allocate fntHeader\n");
         goto error_out;
     }
 
     int n_read = fread(&fntHeader, sizeof(font_header_t), 1, fntFile);
     if (n_read != 1) {
-        D("Failed to read fntHeader: %s\n", strerror(errno));
+        FLP("Failed to read fntHeader: %s\n", strerror(errno));
         goto error_out;
     }
 
     if (fntHeader->magic != 0x005A54BE) {
-        D("Wrong magic in .fnt file %x\n", (unsigned)fntHeader->magic);
+        FLP("Wrong magic in .fnt file %x\n", (unsigned)fntHeader->magic);
         goto error_out;
     }
 
@@ -281,7 +281,7 @@ uint8_t *get_bitmap_buff_from_file(const glyph_description_t *desc) {
     } else if (pix_mode == 1) {  // 1 byte per pixel
         pitch = desc->width;
     } else {
-        D("Don't know this pixel mode: %d\n", pix_mode);
+        FLP("Don't know this pixel mode: %d\n", pix_mode);
         return;
     }
     unsigned len = pitch * desc->height;
@@ -290,19 +290,19 @@ uint8_t *get_bitmap_buff_from_file(const glyph_description_t *desc) {
         return;
 
     if (fseek(fntFile, data_start, SEEK_SET) == -1) {
-        D("glyph seek failed :( %s\n", strerror(errno));
+        FLP("glyph seek failed :( %s\n", strerror(errno));
         return;
     }
 
     uint8_t *buff = malloc(len);
     if (buff == NULL) {
-        D("glyph overflow :( %s\n", strerror(errno));
+        FLP("glyph overflow :( %s\n", strerror(errno));
         return NULL;
     }
 
     int n_read = fread(buff, 1, len, fntFile);
     if (n_read != len) {
-        D("glyph read failed :( %s\n", strerror(errno));
+        FLP("glyph read failed :( %s\n", strerror(errno));
         free(buff);
         return NULL;
     }
@@ -351,7 +351,7 @@ glyphToBuffer(int glyph_index, const glyph_description_t *desc, int offs_x, int 
 #endif
 
     if (buff == NULL) {
-        D("Failed to load glyph image!\n");
+        FLP("Failed to load glyph image!\n");
         return;
     }
 
@@ -400,7 +400,7 @@ static void push_char(unsigned codepoint,
     if (glyph_index >= 0) {
         desc = get_glyph_description(glyph_index);
         if (desc == NULL) {
-            D("No glyph description found!\n");
+            FLP("No glyph description found!\n");
             glyph_index = -1;
         }
     }
@@ -558,7 +558,7 @@ fnt_text(const int x_a, const int y_a, const char *c, unsigned n, fnt_align_t al
             if (fntTable != NULL && codepoint < fntTableN)
                 fnt_init_from_header(fntTable[codepoint]);
             // else
-            //     printf("WARNING: font %d not defined in table!\n", codepoint);
+            //     FLP("WARNING: font %d not defined in table!", codepoint);
             continue;
         }
 

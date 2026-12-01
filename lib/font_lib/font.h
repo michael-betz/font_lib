@@ -5,16 +5,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Enable printf() output by defining the DEBUG=1 macro
-#ifndef DEBUG
-#define DEBUG 0
+// Enable printf() output by defining the FL_DEBUG=1 macro
+#ifndef FL_DEBUG
+#define FL_DEBUG 0
 #endif
 
-#if (DEBUG == 1)
+#if (FL_DEBUG == 1)
 #include <stdio.h>
-#define D(format, ...) printf(format, ##__VA_ARGS__)
+#define FLP(format, ...) printf(format, ##__VA_ARGS__)
 #else
-#define D(...)
+#define FLP(...)
 #endif
 
 enum {

@@ -100,11 +100,11 @@ void send_window_4(int x1, int y1, int x2, int y2) {
     x2 >>= 2;
 
     // Which region of the screen is redrawn
-    // D("send_window_4(%3d, %3d, %3d, %3d)\n", x1 << 2, y1, x2 << 2, y2);
+    // FLP("send_window_4(%3d, %3d, %3d, %3d)\n", x1 << 2, y1, x2 << 2, y2);
 
     // Start a new transfer ... after a quick sanity check
     if (x1 < 0 || y1 < 0 || x2 < 0 || y2 < 0 || x1 > x2 || y1 > y2) {
-        // D("window invalid. Returning.\n");
+        // FLP("window invalid. Returning.\n");
         return;
     }
 

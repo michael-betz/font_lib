@@ -104,7 +104,7 @@ void mcp23_isr(void) {
     // A non-blocking SPI transfer is still in progress, can't do anything for now.
     // I'll rely on the user to call mcp23_isr() when the background transfer is finished.
     if (ui_spi_is_busy()) {
-        // D("isr: spi_busy\n");
+        // FLP("isr: spi_busy\n");
         return;
     }
 
@@ -192,13 +192,13 @@ bool ui_board_poll(bool new_frame) {
 
     // A non-blocking SPI transfer is still in progress, can't do anything for now
     if (ui_spi_is_busy()) {
-        // D("poll: SPI busy\n");
+        // FLP("poll: SPI busy\n");
         return false;
     }
 
     // Send another row, if a transfer is in progress
     bool is_done = send_row();
-    // D("send_row(): %d\n", is_done);
+    // FLP("send_row(): %d\n", is_done);
 
     if (is_done) {
         // Write the MCP23 outputs (once per frame, if needed)
