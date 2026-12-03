@@ -95,7 +95,7 @@ static uint8_t mcp23_read8(uint8_t addr) {
 void mcp23_isr(void) {
     static unsigned push_cycles[2], last_buttons = 0;
     static bool is_initialized = false;
-    static int8_t enc_d = 0;
+    static int8_t enc_d = 0, enc_dir = 0, enc_rel = 0;
     unsigned rising = 0, falling = 0;
 
     // disable MCP23 interrupt pin (important if called from main)
@@ -145,13 +145,22 @@ void mcp23_isr(void) {
         last_buttons = buttons;
 
         // Decode current and previous encoder state with a 4 bit lookup table, accumulate steps
-        enc_sum -= enc_table[(enc_d << 2) | enc];
+        int8_t step = -enc_table[(enc_d << 2) | enc];
+        if (step)
+            enc_dir = step;
+        else if (enc != enc_d)
+            step = 2 * enc_dir;  // both pins changed: missed a sample, assume same direction
 
         if (board_type == UI_BOARD_1U) {
-            // Force the LSBs of enc_sum to zero in a certain position
-            // This keeps the mechanical detents aligned with enc_sum / 4
-            if (enc == 3)
-                enc_sum = enc_sum & ~3;
+            // Accumulate steps, only emit ticks when arriving on a detent (0b10).
+            enc_rel += step;
+            if (enc == 0b10) {
+                // rounding re-synchronizes counting enc_sum with detent position
+                enc_sum += (enc_rel + 2) >> 2;
+                enc_rel = 0;
+            }
+        } else {
+            enc_sum += step;
         }
 
         enc_d = enc;
@@ -259,10 +268,6 @@ int get_encoder_ticks(bool reset) {
 
     if (reset)
         last_ticks = tmp;
-
-    // Electrical steps / tick is 4 times higher for ui_board_1u
-    if (board_type == UI_BOARD_1U)
-        return ret >> 2;
 
     return ret;
 }
